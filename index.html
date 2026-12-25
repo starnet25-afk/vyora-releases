@@ -1054,7 +1054,7 @@ body.t-kardiyo .fab svg.i{display:none}body.t-kardiyo .fab::after{content:"";wid
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
-const APP_VER='5.25';
+const APP_VER='5.26';
 const CHANGELOG=[
  ['4.3','03.12.2026','Kardiyo artık alt menüde Analiz’in yanında ayrı bir sekme (menü 6 sekme; “Günlük Kayıtlar” → “Kayıtlar”). Sekmede: Bugün (aktif dakika halkası, kalori, adım-mesafe, ortalama nabız, uyarlanan öneri ve Başla), hızlı başlat (yürüyüş, tempolu, koşu, bisiklet, diğer), Bu hafta (günlük sütunlar, haftalık hedef, haftalık seri), Programım (seans takvimi), Geçmiş (türe göre süzme, nabız bölgesi şeridi, tüm geçmiş), İstatistik (4 hafta / 3 ay / 1 yıl; türlere göre dağılım, nabız bölgeleri), Kondisyon (dinlenme nabzı grafiği, aynı tempoda nabız, toparlanma), Rekorlar ve rozetler, Ayarlar (haftalık hedefi kendin seçebilirsin). Antrenman detayında nabız ve tempo grafiği ile önceki benzer antrenmanla karşılaştırma. Üst üste 4 gün antrenmanda ya da iki yoğun günden sonra dinlenme önerisi. Antrenman sürerken menüdeki Kardiyo simgesinde yeşil nokta.'],
  ['4.2','03.12.2026','Büyük güncelleme. Hatalar: yemek detayında gram artık rahatça düzeltiliyor (kutu boşalabilir, sayfa başa kaymaz; −10/+10/½/2× düğmeleri); şekerleme toplam uykuya ekleniyor (gece + şekerleme ayrı gösterilir); barkodsuz okunan içecek etiketleri (Beypazarı gibi) artık kaydediliyor, “324,873 mg/l”, “3.129,818”, “20 cl” gibi yazımlar doğru okunuyor, İçecek ekranında Barkod okut / Etiketten oku düğmeleri, özel içeceğe mineral alanları, hazır Beypazarı Maden Suyu. Yeni: Ana Sayfa’da Yaşam Koçun kartı (sabah brifingi, akşam özeti, hazır sorular) ve Alınan · Yakılan · Net satırı; protein, karbonhidrat, yağ ve kaloriye dokununca nereden geldiği; adımdan mesafe ve aktif kalori; Kardiyo bölümü (canlı antrenman, adım temposundan yoğunluk, sesli ve titreşimli yönlendirme, 3 hazır program, uyku ve yüke göre uyarlanan günlük öneri, elle ekleme, haftalık 150 dk, kişisel rekorlar, çift sayım koruması, güvenlik soruları); akıllı saatten canlı nabız (Huawei Watch GT 3 nabız yayını): nabız bölgeleri, bölge uyarısı, dinlenme nabzı ölçümü, nabza göre kalori; Analiz’de enerji dengesi grafiği; 12 yeni rozet ve ilerleme çubukları; her gün otomatik yedek (Belgeler/VYORA/Yedek), geri yükleme ve paylaşma; yapay zekâ koçu tuvalet hariç tüm verileri görür (Profil’den seçilebilir), sohbette anlattığını onayınla kaydeder, kardiyo planı ve antrenman yorumu yapar.'],
@@ -1464,6 +1464,152 @@ let S=load();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Kaydedilemedi: cihaz deposu dolu olabilir')}}
 
 /* ============ YARDIMCILAR ============ */
+/*VT-CORE*/
+/* Tartı çözücü ve vücut formülleri. Vyra'nın (aynı yazar) çekirdeğinden JS'e taşındı.
+   Formüller yayımlanmış makalelerden: Sun 2003, Janssen 2000, Mifflin 1990, Müller 2004, Gallagher 2000. */
+const VT=(function(){
+const LB=0.45359237,IMP=[150,1500],inR=(v,r)=>v>=r[0]&&v<=r[1];
+const hexB=s=>{s=String(s||'').replace(/[^0-9a-fA-F]/g,'');const a=new Uint8Array(s.length>>1);for(let i=0;i<a.length;i++)a[i]=parseInt(s.substr(i*2,2),16);return a};
+const toHex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0').toUpperCase()).join('');
+const u16be=(d,i)=>(d[i]<<8)|d[i+1],u16le=(d,i)=>d[i]|(d[i+1]<<8);
+const h16=v=>v.toString(16).toUpperCase().padStart(4,'0');
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+/* ham yayın kaydı */
+function parse(address,rec,name,rssi){const man=[],svc=[],sd=[];let ln=name||null,i=0;
+  while(i<rec.length){const L=rec[i];if(!L||i+L>=rec.length)break;const v=rec.subarray(i+2,i+1+L),t=rec[i+1];
+    if(t===2||t===3){for(let k=0;k+1<v.length;k+=2)svc.push(h16(u16le(v,k)))}
+    else if(t===6||t===7){for(let k=0;k+16<=v.length;k+=16){let h='';for(let j=15;j>=0;j--)h+=v[k+j].toString(16).padStart(2,'0');svc.push(h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20))}}
+    else if(t===8||t===9){if(!ln||!ln.trim())try{ln=new TextDecoder().decode(v).trim()}catch(e){}}
+    else if(t===0x16){if(v.length>=2)sd.push([h16(u16le(v,0)),v.slice(2)])}
+    else if(t===0xFF){if(v.length>=2)man.push([u16le(v,0),v.slice(2)])}
+    i+=L+1}
+  return {address,name:ln&&ln.trim()?ln.trim():null,man,svc:[...new Set(svc)],sd,rssi:rssi||0}}
+/* biçimler: [başlık, empedans gönderir] */
+const FMT={V20:['OKOK V20',1],V11:['OKOK V11',0],VF0:['OKOK VF0',0],C0:['OKOK C0',1],CHIPSEA:['Chipsea',1],XIAOMI_BODY:['Xiaomi Body Composition',1],XIAOMI_WEIGHT:['Xiaomi Mi Scale',0]};
+function chipseaWeight(hi,lo,p){const div=[10,1,100,10][(p>>1)&3],raw=(hi<<8)|lo;
+  switch((p>>3)&3){case 1:return raw/div/2;case 2:return raw/div*LB;case 3:return (hi*14+lo/div)*LB;default:return raw/div}}
+const R=(w,stable,z,body,off)=>({w,stable:!!stable,z:z==null?null:z,body:body||null,off:!!off});
+const ohms=raw=>{const z=raw/10;return inR(z,IMP)?z:null};
+const xor=(seed,d,a,b)=>{let x=seed;for(let i=a;i<b;i++)x^=d[i];return x};
+function v20(d){if(d.length!==19)return null;const s=xor(0x20,d,0,11),sum=d[12];if(sum!==s&&sum!==(s^d[11]))return null;const f=d[6];
+  return {fmt:'V20',r:R(u16be(d,8)/(f&4?100:10),f&1,ohms(u16be(d,10)))}}
+function v11(d){if(d.length!==23||d[16]!==xor(0xCA^0x11,d,0,16))return null;return {fmt:'V11',r:R(chipseaWeight(d[3],d[4],d[9]),d[1]&1)}}
+function vf0(d){if(d.length<4)return null;return {fmt:'VF0',r:R(u16le(d,2)/10,false)}}
+function c0(d){if(d.length<13)return null;const z=u16be(d,2);if(z&0x8000)return null;const p=d[6];return {fmt:'C0',r:R(chipseaWeight(d[0],d[1],p),p&1,ohms(z))}}
+function xclock(d,a){const y=u16le(d,a);return y>=1970&&y<=2100&&d[a+2]<=12&&d[a+3]<=31&&d[a+4]<=23&&d[a+5]<=59}
+function xkg(raw,lb,jin){return lb?raw/100*LB:jin?raw/100/2:raw/200}
+function xiaomi(ad){for(const [s,d] of ad.sd){
+  if(s==='181B'&&d.length===13&&xclock(d,2)){const c=d[1];const z=c&2?u16le(d,9):null;return {fmt:'XIAOMI_BODY',r:R(xkg(u16le(d,11),d[0]&1,c&0x40),c&0x20,z!=null&&inR(z,IMP)?z:null,null,c&0x80)}}
+  if(s==='181D'&&d.length===10&&xclock(d,3)){const c=d[0];return {fmt:'XIAOMI_WEIGHT',r:R(xkg(u16le(d,1),c&1,c&0x10),c&0x20,null,null,c&0x80)}}}
+  return null}
+function decode(ad){const x=xiaomi(ad);if(x)return x;let best=null;
+  for(const [id,data] of ad.man){const d=id===0x20CA?v20(data):id===0x11CA?v11(data):id===0xF0FF?vf0(data):(id&0xFF)===0xC0?c0(data):null;if(!d)continue;
+    if(!best||(d.r.stable&&!best.r.stable)||(best.r.w===0&&d.r.w>0))best=d}
+  return best}
+const KNOWN=['ADV','Chipsea','Yoda0','Yoda1','Bb-AM-D6','OKOK'];
+const isChipsea=ad=>!!ad.name&&ad.name.trim().toLowerCase()==='chipsea-ble';
+const mayChipsea=ad=>isChipsea(ad)||ad.svc.some(s=>s.toUpperCase()==='FFF0'||s.toLowerCase()==='0000fff0-0000-1000-8000-00805f9b34fb');
+function carries(d,addr){const mac=addr.split(':').map(x=>parseInt(x,16));if(mac.length!==6||mac.some(isNaN)||d.length<6)return false;const t=Array.from(d.slice(d.length-6));
+  return t.every((v,i)=>v===mac[i])||t.every((v,i)=>v===mac[5-i])}
+/* 2 = kesin tartı, 1 = olabilir, 0 = değil */
+function match(ad){const named=!!ad.name&&KNOWN.some(k=>ad.name.trim().toLowerCase().startsWith(k.toLowerCase()));const d=decode(ad);
+  if(!d)return isChipsea(ad)?2:named?1:0;
+  if(['V20','V11','XIAOMI_BODY','XIAOMI_WEIGHT'].includes(d.fmt))return 2;
+  return named||ad.man.some(m=>carries(m[1],ad.address))?2:1}
+/* bağlantılı Chipsea (FFF0/FFF1/FFF2) */
+function Chipsea(){const parts={};
+  function body(d,a){const fat=u16be(d,a)/10;if(!(fat>=3&&fat<=70))return null;const w=u16be(d,a+2)/10,m=u16be(d,a+4)/10,b=u16be(d,a+6),v=u16be(d,a+8)/10,bo=d[a+10]/10;
+    return {fat,water:w>=20&&w<=80?w:null,muscle:m>=10&&m<=95?m:null,bmr:b>=500&&b<=5000?b:null,visceral:v>=.5&&v<=60?v:null,bone:bo>=.5&&bo<=8?bo:null}}
+  function collect(f){const len=f[2]-2,part=f[4]>>4,cnt=f[4]&15;if(len<0||f.length<5+len||part<1||part>cnt)return null;
+    if(part===1)for(const k in parts)delete parts[k];parts[part]=f.slice(5,5+len);if(part!==cnt)return null;
+    const all=[];for(let i=1;i<=cnt;i++)all.push(parts[i]);for(const k in parts)delete parts[k];if(all.some(x=>!x))return null;
+    const n=all.reduce((s,x)=>s+x.length,0),o=new Uint8Array(n);let p=0;all.forEach(x=>{o.set(x,p);p+=x.length});return o}
+  return {accept(f){if(f.length<5||f[0]!==0xCA)return null;
+    if(f[1]===0x10){if(f.length<7)return null;const st=f[4]&1;return R(chipseaWeight(f[5],f[6],f[4]),st,null,st&&f.length>=18?body(f,7):null)}
+    if(f[1]===0x11){const k=f[3];
+      if(k===0||k===1)return f.length<12?null:R(chipseaWeight(f[5],f[6],f[11]),k===1);
+      if(k===18){const p=collect(f);if(!p||p.length<23)return null;const st=p[4]&1;return R(chipseaWeight(p[10],p[11],p[4]),st,null,st?body(p,12):null)}}
+    return null}}}
+function hello(p,now){const f=new Uint8Array(20);[0xCA,0x10,14,1,now.getFullYear()%100,now.getMonth()+1,now.getDate(),now.getHours(),now.getMinutes(),now.getSeconds(),0,0,0,1,p.male?1:0,p.age,Math.round(p.h)].forEach((v,i)=>f[i]=v&255);
+  let x=0;for(let i=1;i<=16;i++)x^=f[i];f[17]=x;return f}
+/* tek tartılış: canlı → analiz → bitti */
+const MIN_KG=5,ANALYZE_MS=14000,VF0_MS=2500,REPEAT_MS=90000;
+function Session(ignore){let st={k:'ara'},addr='',fmt='C0',setAt=0,setW=0,z=null,zW=0,same=0,last=0,fresh=!ignore;
+  const known=()=>z!=null&&Math.abs(zW-setW)<=.5?z:null;
+  const finish=b=>{st={k:'bitti',r:R(setW,true,known(),b),fmt,addr}};
+  return {get state(){return st},
+    on(a,f,r,now){if(st.k==='bitti'||r.w>400)return st;if(r.off&&st.k==='ara')return st;
+      if(r.w<MIN_KG){if(st.k!=='analiz')st={k:'ara'};if(ignore&&ignore.addr===a)fresh=true;return st}
+      if(!fresh&&ignore){if(ignore.addr===a&&Math.abs(ignore.w-r.w)<.001&&now-ignore.at<REPEAT_MS)return st;fresh=true}
+      addr=a;fmt=f;if(Math.abs(r.w-last)>.05)same=now;last=r.w;if(r.z!=null){z=r.z;zW=r.w}
+      const stable=r.stable||(f==='VF0'&&now-same>=VF0_MS),an=st.k==='analiz';
+      if(!stable){if(!an)st={k:'canli',w:r.w};else if(known()!=null)finish(null);return st}
+      if(!an)setAt=now;setW=r.w;
+      if(r.body||known()!=null||!FMT[f][1]||r.off)finish(r.body);else st={k:'analiz',w:setW};return st},
+    tick(now){if(st.k==='analiz'&&now-setAt>=ANALYZE_MS)finish(null);return st},
+    skip(){if(st.k==='analiz')finish(null);return st}}}
+/* ---------- vücut ---------- */
+const mif=(p,w)=>10*w+6.25*p.h-5*p.age+(p.male?5:-161);
+const ideal=p=>Math.max(30,p.male?(p.h-80)*.7:(p.h-70)*.6);
+const Bands={fat:p=>p.male?(p.age<40?[8,20,25]:p.age<60?[11,22,28]:[13,25,30]):(p.age<40?[21,33,39]:p.age<60?[23,34,40]:[24,36,42]),
+  skel:p=>p.male?(p.age<40?[33.3,39.4]:p.age<60?[33.1,39.2]:[32.9,39]):(p.age<40?[24.3,30.4]:p.age<60?[24.1,30.2]:[23.9,30]),
+  muscleKg:p=>p.male?(p.h<160?[38.5,46.6]:p.h<170?[44,52.5]:[49.4,59.5]):(p.h<150?[29.1,34.8]:p.h<160?[32.9,37.6]:[36.5,42.6]),
+  boneKg:(p,w)=>p.male?(w<60?2.5:w<75?2.9:3.2):(w<45?1.8:w<60?2.2:2.5)};
+function mk(p,w,o){const b=Object.assign({p,w,fat:null,water:null,muscle:null,skel:null,bone:null,visceral:null,bmr:mif(p,w),mage:null},o||{});
+  b.bmi=w/Math.pow(p.h/100,2);b.fatKg=b.fat!=null?w*b.fat/100:null;b.leanKg=b.fatKg!=null?w-b.fatKg:null;b.waterKg=b.water!=null?w*b.water/100:null;
+  b.muscleKg=b.muscle!=null?w*b.muscle/100:null;b.skelKg=b.skel!=null?w*b.skel/100:null;
+  b.protein=b.muscle!=null&&b.water!=null?Math.max(0,b.muscle-b.water):null;b.proteinKg=b.protein!=null?w*b.protein/100:null;
+  b.ideal=ideal(p);b.obesity=(w/b.ideal-1)*100;b.analyzed=b.fat!=null;return b}
+function body(p,w,z,sent){if(p.age<18||w<=0)return mk(p,w);const fr=p.male?[4,60]:[9,65];let s2r,raw;
+  const r=z!=null&&inR(z,IMP)?z:null;
+  if(r!=null){s2r=p.h*p.h/r;raw=p.male?-10.678+.262*w+.652*s2r+.015*r:-9.529+.168*w+.696*s2r+.016*r}
+  else if(sent){raw=w*(1-sent.fat/100);s2r=p.male?(raw+10.678-.262*w-7.5)/.652:(raw+9.529-.168*w-8)/.696}
+  else return mk(p,w);
+  const fat=clamp(100*(1-raw/w)+(p.off||0),fr[0],fr[1]),lean=w*(1-fat/100),sc=lean/raw,own=sent&&!(p.off)?sent:null;
+  const water=own&&own.water!=null?w*own.water/100:clamp(sc*(p.male?1.203+.176*w+.449*s2r:3.747+.113*w+.45*s2r),.68*lean,.78*lean);
+  const bone=own&&own.bone!=null?own.bone:lean*(p.male?.048:.05);
+  const muscle=own&&own.muscle!=null?w*own.muscle/100:lean-bone;
+  const skel=clamp(sc*(.401*s2r+(p.male?3.825:0)-.071*p.age+5.102),.35*lean,.62*lean);
+  const mue=(.05192*lean+.04036*(w-lean)+(p.male?.869:0)-.01181*p.age+2.992)*239.006;
+  const fmi=(w-lean)/Math.pow(p.h/100,2);const vis=Math.round(clamp(p.male?2.6*fmi+.1*p.age-9.4:1.4*fmi+.08*p.age-7.9,1,59)*2)/2;
+  const fb=Bands.fat(p),usual=(fb[0]+fb[1])/2+2.5,mage=clamp(Math.round(p.age+clamp((fat-usual)*.7,-12,15)),18,90);
+  return mk(p,w,{fat,water:100*water/w,muscle:100*muscle/w,skel:100*skel/w,bone,visceral:own&&own.visceral!=null?own.visceral:vis,bmr:own&&own.bmr!=null?own.bmr:(mif(p,w)+mue)/2,mage})}
+function offsetFor(p,w,z,sent,target){const b=body(Object.assign({},p,{off:0}),w,z,sent);if(b.fat==null)return null;const o=target-b.fat;return Math.abs(o)<=20?o:null}
+/* ölçütler: [anahtar, ad, birim, ondalık, empedans gerekir, değer] */
+const LV={LOW:'Düşük',HEALTHY:'Sağlıklı',HIGH:'Yüksek',OBESE:'Çok yüksek',EXCELLENT:'Çok iyi'};
+function Sc(limits,levels,hiFine){return {limits,levels,hiFine:!!hiFine,
+  idx(v){return limits.filter(l=>v>=l).length},lvl(v){return levels[this.idx(v)]},
+  tone(l){return l==='LOW'?'low':l==='HEALTHY'?'good':l==='EXCELLENT'?'great':l==='HIGH'?(hiFine?'good':'warn'):'bad'},
+  pos(v){const i=this.idx(v),n=limits.length,step=(limits[n-1]-limits[0])>0?(limits[n-1]-limits[0])/Math.max(1,n-1):limits[0]*.2;
+    const lo=i===0?limits[0]-step:limits[i-1],hi=i===n?limits[n-1]+step:limits[i];return (i+clamp((v-lo)/(hi-lo),.04,.96))/levels.length},
+  get healthy(){const i=levels.indexOf('HEALTHY');return [i>0?limits[i-1]:null,i<limits.length?limits[i]:null]}}}
+const F4=['LOW','HEALTHY','HIGH','OBESE'],F3=['LOW','HEALTHY','HIGH'],B3=['LOW','HEALTHY','EXCELLENT'];
+const M=[['weight','Kilo','kg',2,0,b=>b.w],['bmi','BMI','',1,0,b=>b.bmi],['fat','Yağ oranı','%',1,1,b=>b.fat],['fatKg','Yağ kütlesi','kg',1,1,b=>b.fatKg],
+  ['leanKg','Yağsız kütle','kg',1,1,b=>b.leanKg],['muscle','Kas oranı','%',1,1,b=>b.muscle],['muscleKg','Kas kütlesi','kg',1,1,b=>b.muscleKg],
+  ['skel','İskelet kası','%',1,1,b=>b.skel],['skelKg','İskelet kası kütlesi','kg',1,1,b=>b.skelKg],['water','Vücut suyu','%',1,1,b=>b.water],
+  ['waterKg','Su kütlesi','kg',1,1,b=>b.waterKg],['protein','Protein','%',1,1,b=>b.protein],['bone','Kemik kütlesi','kg',2,1,b=>b.bone],
+  ['visceral','İç yağ','',1,1,b=>b.visceral],['bmr','Bazal metabolizma','kcal',0,0,b=>b.bmr],['mage','Metabolik yaş','yaş',0,1,b=>b.mage],['obesity','Obezite derecesi','%',1,0,b=>b.obesity]];
+function scale(key,b){const p=b.p;if(p.age<18)return null;const w=b.w,kg=a=>a.map(x=>x*w/100),fat=Bands.fat(p),mu=Bands.muscleKg(p),sk=Bands.skel(p),wa=p.male?[55,65]:[45,60],m2=Math.pow(p.h/100,2);
+  switch(key){case 'weight':return Sc([18.5*m2,25*m2,30*m2],F4);case 'bmi':return Sc([18.5,25,30],F4);case 'fat':return Sc(fat,F4);case 'fatKg':return Sc(kg(fat),F4);
+    case 'muscle':return Sc([mu[0]/w*100,mu[1]/w*100],B3);case 'muscleKg':return Sc(mu,B3);case 'skel':return Sc(sk,B3);case 'skelKg':return Sc(kg(sk),B3);
+    case 'water':return Sc(wa,F3,1);case 'waterKg':return Sc(kg(wa),F3,1);case 'protein':return Sc([16,20],F3,1);
+    case 'bone':{const x=Bands.boneKg(p,w);return Sc([x-.4,x],B3)}case 'visceral':return Sc([10,15],['HEALTHY','HIGH','OBESE']);
+    case 'bmr':{const x=mif(p,b.ideal);return Sc([x*.9,x*1.15],F3,1)}case 'mage':return Sc([p.age-2,p.age+2],['EXCELLENT','HEALTHY','HIGH']);
+    case 'obesity':return Sc([-10,10,20],F4)}return null}
+const val=(key,b)=>{const m=M.find(x=>x[0]===key);const v=m?m[5](b):null;return v==null||!isFinite(v)?null:v};
+const level=(key,b)=>{const v=val(key,b),s=v==null?null:scale(key,b);return s?s.lvl(v):null};
+const BETTER={fat:-1,fatKg:-1,visceral:-1,mage:-1,muscle:1,muscleKg:1,skel:1,skelKg:1,water:1,protein:1,bone:1};
+const TYPES=['VERY_LEAN','THIN','LEAN_MUSCULAR','HEALTHY','ATHLETE','MUSCULAR','SLIGHTLY_OVERWEIGHT','MUSCULAR_OBESE','HIDDEN_OBESE','OBESE'];
+function typeAt(c,r){return r===0?['VERY_LEAN','LEAN_MUSCULAR','ATHLETE','MUSCULAR_OBESE'][c]:r===1?['THIN','HEALTHY','MUSCULAR','MUSCULAR_OBESE'][c]:['HIDDEN_OBESE','HIDDEN_OBESE','SLIGHTLY_OVERWEIGHT','OBESE'][c]}
+function bodyType(b){if(b.fat==null)return null;const s=scale('bmi',b);if(!s)return null;return typeAt(s.idx(b.bmi),Math.min(2,scale('fat',b).idx(b.fat)))}
+function targets(b){const share=Bands.fat(b.p)[1]/100;let fat=null,muscle=null;
+  if(b.fatKg!=null){const lean=b.w-b.fatKg,ex=b.fatKg-lean*share/(1-share);fat=ex>.1?-ex:0}
+  if(b.muscleKg!=null)muscle=Math.max(0,Bands.muscleKg(b.p)[0]-b.muscleKg);
+  return {weight:b.ideal-b.w,fat,muscle}}
+return {hexB,toHex,parse,decode,match,mayChipsea,Chipsea,hello,Session,FMT,body,offsetFor,Bands,M,scale,val,level,LV,BETTER,TYPES,typeAt,bodyType,targets,
+  SVC:'0000fff0-0000-1000-8000-00805f9b34fb',NTF:'0000fff1-0000-1000-8000-00805f9b34fb',WR:'0000fff2-0000-1000-8000-00805f9b34fb'};
+})();
+/*VT-CORE-END*/
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const r0=x=>Math.round(x||0),r1=x=>Math.round((x||0)*10)/10;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -1708,7 +1854,7 @@ function macros(kcal,P,w){
   const refW=w>P.hedef*1.25?P.hedef*1.15:w;
   let p=sf.kidney?0.8*w:clamp(1.6*refW,50,200);
   /* v5.24: tartıdan son 45 günde yağsız kütle ölçüldüyse protein ona göre (yağsız kg başına 2,0 g; kas azsa 2,2 g) */
-  const LB=!sf.kidney&&typeof vtLean==='function'?vtLean():null;if(LB)p=clamp(LB.lean*(LB.lowMuscle?2.2:2.0),50,200);
+  let LB=null;try{LB=!sf.kidney&&typeof vtLean==='function'?vtLean():null}catch(e){LB=null}if(LB)p=clamp(LB.lean*(LB.lowMuscle?2.2:2.0),50,200);
   if(P.yas>=65&&!sf.kidney)p=Math.max(p,1.2*w);
   p=Math.round(Math.min(p,kcal*0.35/4));
   const f=Math.round(Math.max(kcal*0.28/9,0.6*w));
@@ -8770,152 +8916,6 @@ if(S.profile&&!S.targets)initTargets(false);
 if(S.targets)kalmanInit(S.targets);
 if(S.pendAfter&&Object.keys(S.pendAfter).length){S.pendAfter={};save()}
 showTab(S.profile?'ana':'ayar');
-/*VT-CORE*/
-/* Tartı çözücü ve vücut formülleri. Vyra'nın (aynı yazar) çekirdeğinden JS'e taşındı.
-   Formüller yayımlanmış makalelerden: Sun 2003, Janssen 2000, Mifflin 1990, Müller 2004, Gallagher 2000. */
-const VT=(function(){
-const LB=0.45359237,IMP=[150,1500],inR=(v,r)=>v>=r[0]&&v<=r[1];
-const hexB=s=>{s=String(s||'').replace(/[^0-9a-fA-F]/g,'');const a=new Uint8Array(s.length>>1);for(let i=0;i<a.length;i++)a[i]=parseInt(s.substr(i*2,2),16);return a};
-const toHex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0').toUpperCase()).join('');
-const u16be=(d,i)=>(d[i]<<8)|d[i+1],u16le=(d,i)=>d[i]|(d[i+1]<<8);
-const h16=v=>v.toString(16).toUpperCase().padStart(4,'0');
-const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
-/* ham yayın kaydı */
-function parse(address,rec,name,rssi){const man=[],svc=[],sd=[];let ln=name||null,i=0;
-  while(i<rec.length){const L=rec[i];if(!L||i+L>=rec.length)break;const v=rec.subarray(i+2,i+1+L),t=rec[i+1];
-    if(t===2||t===3){for(let k=0;k+1<v.length;k+=2)svc.push(h16(u16le(v,k)))}
-    else if(t===6||t===7){for(let k=0;k+16<=v.length;k+=16){let h='';for(let j=15;j>=0;j--)h+=v[k+j].toString(16).padStart(2,'0');svc.push(h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20))}}
-    else if(t===8||t===9){if(!ln||!ln.trim())try{ln=new TextDecoder().decode(v).trim()}catch(e){}}
-    else if(t===0x16){if(v.length>=2)sd.push([h16(u16le(v,0)),v.slice(2)])}
-    else if(t===0xFF){if(v.length>=2)man.push([u16le(v,0),v.slice(2)])}
-    i+=L+1}
-  return {address,name:ln&&ln.trim()?ln.trim():null,man,svc:[...new Set(svc)],sd,rssi:rssi||0}}
-/* biçimler: [başlık, empedans gönderir] */
-const FMT={V20:['OKOK V20',1],V11:['OKOK V11',0],VF0:['OKOK VF0',0],C0:['OKOK C0',1],CHIPSEA:['Chipsea',1],XIAOMI_BODY:['Xiaomi Body Composition',1],XIAOMI_WEIGHT:['Xiaomi Mi Scale',0]};
-function chipseaWeight(hi,lo,p){const div=[10,1,100,10][(p>>1)&3],raw=(hi<<8)|lo;
-  switch((p>>3)&3){case 1:return raw/div/2;case 2:return raw/div*LB;case 3:return (hi*14+lo/div)*LB;default:return raw/div}}
-const R=(w,stable,z,body,off)=>({w,stable:!!stable,z:z==null?null:z,body:body||null,off:!!off});
-const ohms=raw=>{const z=raw/10;return inR(z,IMP)?z:null};
-const xor=(seed,d,a,b)=>{let x=seed;for(let i=a;i<b;i++)x^=d[i];return x};
-function v20(d){if(d.length!==19)return null;const s=xor(0x20,d,0,11),sum=d[12];if(sum!==s&&sum!==(s^d[11]))return null;const f=d[6];
-  return {fmt:'V20',r:R(u16be(d,8)/(f&4?100:10),f&1,ohms(u16be(d,10)))}}
-function v11(d){if(d.length!==23||d[16]!==xor(0xCA^0x11,d,0,16))return null;return {fmt:'V11',r:R(chipseaWeight(d[3],d[4],d[9]),d[1]&1)}}
-function vf0(d){if(d.length<4)return null;return {fmt:'VF0',r:R(u16le(d,2)/10,false)}}
-function c0(d){if(d.length<13)return null;const z=u16be(d,2);if(z&0x8000)return null;const p=d[6];return {fmt:'C0',r:R(chipseaWeight(d[0],d[1],p),p&1,ohms(z))}}
-function xclock(d,a){const y=u16le(d,a);return y>=1970&&y<=2100&&d[a+2]<=12&&d[a+3]<=31&&d[a+4]<=23&&d[a+5]<=59}
-function xkg(raw,lb,jin){return lb?raw/100*LB:jin?raw/100/2:raw/200}
-function xiaomi(ad){for(const [s,d] of ad.sd){
-  if(s==='181B'&&d.length===13&&xclock(d,2)){const c=d[1];const z=c&2?u16le(d,9):null;return {fmt:'XIAOMI_BODY',r:R(xkg(u16le(d,11),d[0]&1,c&0x40),c&0x20,z!=null&&inR(z,IMP)?z:null,null,c&0x80)}}
-  if(s==='181D'&&d.length===10&&xclock(d,3)){const c=d[0];return {fmt:'XIAOMI_WEIGHT',r:R(xkg(u16le(d,1),c&1,c&0x10),c&0x20,null,null,c&0x80)}}}
-  return null}
-function decode(ad){const x=xiaomi(ad);if(x)return x;let best=null;
-  for(const [id,data] of ad.man){const d=id===0x20CA?v20(data):id===0x11CA?v11(data):id===0xF0FF?vf0(data):(id&0xFF)===0xC0?c0(data):null;if(!d)continue;
-    if(!best||(d.r.stable&&!best.r.stable)||(best.r.w===0&&d.r.w>0))best=d}
-  return best}
-const KNOWN=['ADV','Chipsea','Yoda0','Yoda1','Bb-AM-D6','OKOK'];
-const isChipsea=ad=>!!ad.name&&ad.name.trim().toLowerCase()==='chipsea-ble';
-const mayChipsea=ad=>isChipsea(ad)||ad.svc.some(s=>s.toUpperCase()==='FFF0'||s.toLowerCase()==='0000fff0-0000-1000-8000-00805f9b34fb');
-function carries(d,addr){const mac=addr.split(':').map(x=>parseInt(x,16));if(mac.length!==6||mac.some(isNaN)||d.length<6)return false;const t=Array.from(d.slice(d.length-6));
-  return t.every((v,i)=>v===mac[i])||t.every((v,i)=>v===mac[5-i])}
-/* 2 = kesin tartı, 1 = olabilir, 0 = değil */
-function match(ad){const named=!!ad.name&&KNOWN.some(k=>ad.name.trim().toLowerCase().startsWith(k.toLowerCase()));const d=decode(ad);
-  if(!d)return isChipsea(ad)?2:named?1:0;
-  if(['V20','V11','XIAOMI_BODY','XIAOMI_WEIGHT'].includes(d.fmt))return 2;
-  return named||ad.man.some(m=>carries(m[1],ad.address))?2:1}
-/* bağlantılı Chipsea (FFF0/FFF1/FFF2) */
-function Chipsea(){const parts={};
-  function body(d,a){const fat=u16be(d,a)/10;if(!(fat>=3&&fat<=70))return null;const w=u16be(d,a+2)/10,m=u16be(d,a+4)/10,b=u16be(d,a+6),v=u16be(d,a+8)/10,bo=d[a+10]/10;
-    return {fat,water:w>=20&&w<=80?w:null,muscle:m>=10&&m<=95?m:null,bmr:b>=500&&b<=5000?b:null,visceral:v>=.5&&v<=60?v:null,bone:bo>=.5&&bo<=8?bo:null}}
-  function collect(f){const len=f[2]-2,part=f[4]>>4,cnt=f[4]&15;if(len<0||f.length<5+len||part<1||part>cnt)return null;
-    if(part===1)for(const k in parts)delete parts[k];parts[part]=f.slice(5,5+len);if(part!==cnt)return null;
-    const all=[];for(let i=1;i<=cnt;i++)all.push(parts[i]);for(const k in parts)delete parts[k];if(all.some(x=>!x))return null;
-    const n=all.reduce((s,x)=>s+x.length,0),o=new Uint8Array(n);let p=0;all.forEach(x=>{o.set(x,p);p+=x.length});return o}
-  return {accept(f){if(f.length<5||f[0]!==0xCA)return null;
-    if(f[1]===0x10){if(f.length<7)return null;const st=f[4]&1;return R(chipseaWeight(f[5],f[6],f[4]),st,null,st&&f.length>=18?body(f,7):null)}
-    if(f[1]===0x11){const k=f[3];
-      if(k===0||k===1)return f.length<12?null:R(chipseaWeight(f[5],f[6],f[11]),k===1);
-      if(k===18){const p=collect(f);if(!p||p.length<23)return null;const st=p[4]&1;return R(chipseaWeight(p[10],p[11],p[4]),st,null,st?body(p,12):null)}}
-    return null}}}
-function hello(p,now){const f=new Uint8Array(20);[0xCA,0x10,14,1,now.getFullYear()%100,now.getMonth()+1,now.getDate(),now.getHours(),now.getMinutes(),now.getSeconds(),0,0,0,1,p.male?1:0,p.age,Math.round(p.h)].forEach((v,i)=>f[i]=v&255);
-  let x=0;for(let i=1;i<=16;i++)x^=f[i];f[17]=x;return f}
-/* tek tartılış: canlı → analiz → bitti */
-const MIN_KG=5,ANALYZE_MS=14000,VF0_MS=2500,REPEAT_MS=90000;
-function Session(ignore){let st={k:'ara'},addr='',fmt='C0',setAt=0,setW=0,z=null,zW=0,same=0,last=0,fresh=!ignore;
-  const known=()=>z!=null&&Math.abs(zW-setW)<=.5?z:null;
-  const finish=b=>{st={k:'bitti',r:R(setW,true,known(),b),fmt,addr}};
-  return {get state(){return st},
-    on(a,f,r,now){if(st.k==='bitti'||r.w>400)return st;if(r.off&&st.k==='ara')return st;
-      if(r.w<MIN_KG){if(st.k!=='analiz')st={k:'ara'};if(ignore&&ignore.addr===a)fresh=true;return st}
-      if(!fresh&&ignore){if(ignore.addr===a&&Math.abs(ignore.w-r.w)<.001&&now-ignore.at<REPEAT_MS)return st;fresh=true}
-      addr=a;fmt=f;if(Math.abs(r.w-last)>.05)same=now;last=r.w;if(r.z!=null){z=r.z;zW=r.w}
-      const stable=r.stable||(f==='VF0'&&now-same>=VF0_MS),an=st.k==='analiz';
-      if(!stable){if(!an)st={k:'canli',w:r.w};else if(known()!=null)finish(null);return st}
-      if(!an)setAt=now;setW=r.w;
-      if(r.body||known()!=null||!FMT[f][1]||r.off)finish(r.body);else st={k:'analiz',w:setW};return st},
-    tick(now){if(st.k==='analiz'&&now-setAt>=ANALYZE_MS)finish(null);return st},
-    skip(){if(st.k==='analiz')finish(null);return st}}}
-/* ---------- vücut ---------- */
-const mif=(p,w)=>10*w+6.25*p.h-5*p.age+(p.male?5:-161);
-const ideal=p=>Math.max(30,p.male?(p.h-80)*.7:(p.h-70)*.6);
-const Bands={fat:p=>p.male?(p.age<40?[8,20,25]:p.age<60?[11,22,28]:[13,25,30]):(p.age<40?[21,33,39]:p.age<60?[23,34,40]:[24,36,42]),
-  skel:p=>p.male?(p.age<40?[33.3,39.4]:p.age<60?[33.1,39.2]:[32.9,39]):(p.age<40?[24.3,30.4]:p.age<60?[24.1,30.2]:[23.9,30]),
-  muscleKg:p=>p.male?(p.h<160?[38.5,46.6]:p.h<170?[44,52.5]:[49.4,59.5]):(p.h<150?[29.1,34.8]:p.h<160?[32.9,37.6]:[36.5,42.6]),
-  boneKg:(p,w)=>p.male?(w<60?2.5:w<75?2.9:3.2):(w<45?1.8:w<60?2.2:2.5)};
-function mk(p,w,o){const b=Object.assign({p,w,fat:null,water:null,muscle:null,skel:null,bone:null,visceral:null,bmr:mif(p,w),mage:null},o||{});
-  b.bmi=w/Math.pow(p.h/100,2);b.fatKg=b.fat!=null?w*b.fat/100:null;b.leanKg=b.fatKg!=null?w-b.fatKg:null;b.waterKg=b.water!=null?w*b.water/100:null;
-  b.muscleKg=b.muscle!=null?w*b.muscle/100:null;b.skelKg=b.skel!=null?w*b.skel/100:null;
-  b.protein=b.muscle!=null&&b.water!=null?Math.max(0,b.muscle-b.water):null;b.proteinKg=b.protein!=null?w*b.protein/100:null;
-  b.ideal=ideal(p);b.obesity=(w/b.ideal-1)*100;b.analyzed=b.fat!=null;return b}
-function body(p,w,z,sent){if(p.age<18||w<=0)return mk(p,w);const fr=p.male?[4,60]:[9,65];let s2r,raw;
-  const r=z!=null&&inR(z,IMP)?z:null;
-  if(r!=null){s2r=p.h*p.h/r;raw=p.male?-10.678+.262*w+.652*s2r+.015*r:-9.529+.168*w+.696*s2r+.016*r}
-  else if(sent){raw=w*(1-sent.fat/100);s2r=p.male?(raw+10.678-.262*w-7.5)/.652:(raw+9.529-.168*w-8)/.696}
-  else return mk(p,w);
-  const fat=clamp(100*(1-raw/w)+(p.off||0),fr[0],fr[1]),lean=w*(1-fat/100),sc=lean/raw,own=sent&&!(p.off)?sent:null;
-  const water=own&&own.water!=null?w*own.water/100:clamp(sc*(p.male?1.203+.176*w+.449*s2r:3.747+.113*w+.45*s2r),.68*lean,.78*lean);
-  const bone=own&&own.bone!=null?own.bone:lean*(p.male?.048:.05);
-  const muscle=own&&own.muscle!=null?w*own.muscle/100:lean-bone;
-  const skel=clamp(sc*(.401*s2r+(p.male?3.825:0)-.071*p.age+5.102),.35*lean,.62*lean);
-  const mue=(.05192*lean+.04036*(w-lean)+(p.male?.869:0)-.01181*p.age+2.992)*239.006;
-  const fmi=(w-lean)/Math.pow(p.h/100,2);const vis=Math.round(clamp(p.male?2.6*fmi+.1*p.age-9.4:1.4*fmi+.08*p.age-7.9,1,59)*2)/2;
-  const fb=Bands.fat(p),usual=(fb[0]+fb[1])/2+2.5,mage=clamp(Math.round(p.age+clamp((fat-usual)*.7,-12,15)),18,90);
-  return mk(p,w,{fat,water:100*water/w,muscle:100*muscle/w,skel:100*skel/w,bone,visceral:own&&own.visceral!=null?own.visceral:vis,bmr:own&&own.bmr!=null?own.bmr:(mif(p,w)+mue)/2,mage})}
-function offsetFor(p,w,z,sent,target){const b=body(Object.assign({},p,{off:0}),w,z,sent);if(b.fat==null)return null;const o=target-b.fat;return Math.abs(o)<=20?o:null}
-/* ölçütler: [anahtar, ad, birim, ondalık, empedans gerekir, değer] */
-const LV={LOW:'Düşük',HEALTHY:'Sağlıklı',HIGH:'Yüksek',OBESE:'Çok yüksek',EXCELLENT:'Çok iyi'};
-function Sc(limits,levels,hiFine){return {limits,levels,hiFine:!!hiFine,
-  idx(v){return limits.filter(l=>v>=l).length},lvl(v){return levels[this.idx(v)]},
-  tone(l){return l==='LOW'?'low':l==='HEALTHY'?'good':l==='EXCELLENT'?'great':l==='HIGH'?(hiFine?'good':'warn'):'bad'},
-  pos(v){const i=this.idx(v),n=limits.length,step=(limits[n-1]-limits[0])>0?(limits[n-1]-limits[0])/Math.max(1,n-1):limits[0]*.2;
-    const lo=i===0?limits[0]-step:limits[i-1],hi=i===n?limits[n-1]+step:limits[i];return (i+clamp((v-lo)/(hi-lo),.04,.96))/levels.length},
-  get healthy(){const i=levels.indexOf('HEALTHY');return [i>0?limits[i-1]:null,i<limits.length?limits[i]:null]}}}
-const F4=['LOW','HEALTHY','HIGH','OBESE'],F3=['LOW','HEALTHY','HIGH'],B3=['LOW','HEALTHY','EXCELLENT'];
-const M=[['weight','Kilo','kg',2,0,b=>b.w],['bmi','BMI','',1,0,b=>b.bmi],['fat','Yağ oranı','%',1,1,b=>b.fat],['fatKg','Yağ kütlesi','kg',1,1,b=>b.fatKg],
-  ['leanKg','Yağsız kütle','kg',1,1,b=>b.leanKg],['muscle','Kas oranı','%',1,1,b=>b.muscle],['muscleKg','Kas kütlesi','kg',1,1,b=>b.muscleKg],
-  ['skel','İskelet kası','%',1,1,b=>b.skel],['skelKg','İskelet kası kütlesi','kg',1,1,b=>b.skelKg],['water','Vücut suyu','%',1,1,b=>b.water],
-  ['waterKg','Su kütlesi','kg',1,1,b=>b.waterKg],['protein','Protein','%',1,1,b=>b.protein],['bone','Kemik kütlesi','kg',2,1,b=>b.bone],
-  ['visceral','İç yağ','',1,1,b=>b.visceral],['bmr','Bazal metabolizma','kcal',0,0,b=>b.bmr],['mage','Metabolik yaş','yaş',0,1,b=>b.mage],['obesity','Obezite derecesi','%',1,0,b=>b.obesity]];
-function scale(key,b){const p=b.p;if(p.age<18)return null;const w=b.w,kg=a=>a.map(x=>x*w/100),fat=Bands.fat(p),mu=Bands.muscleKg(p),sk=Bands.skel(p),wa=p.male?[55,65]:[45,60],m2=Math.pow(p.h/100,2);
-  switch(key){case 'weight':return Sc([18.5*m2,25*m2,30*m2],F4);case 'bmi':return Sc([18.5,25,30],F4);case 'fat':return Sc(fat,F4);case 'fatKg':return Sc(kg(fat),F4);
-    case 'muscle':return Sc([mu[0]/w*100,mu[1]/w*100],B3);case 'muscleKg':return Sc(mu,B3);case 'skel':return Sc(sk,B3);case 'skelKg':return Sc(kg(sk),B3);
-    case 'water':return Sc(wa,F3,1);case 'waterKg':return Sc(kg(wa),F3,1);case 'protein':return Sc([16,20],F3,1);
-    case 'bone':{const x=Bands.boneKg(p,w);return Sc([x-.4,x],B3)}case 'visceral':return Sc([10,15],['HEALTHY','HIGH','OBESE']);
-    case 'bmr':{const x=mif(p,b.ideal);return Sc([x*.9,x*1.15],F3,1)}case 'mage':return Sc([p.age-2,p.age+2],['EXCELLENT','HEALTHY','HIGH']);
-    case 'obesity':return Sc([-10,10,20],F4)}return null}
-const val=(key,b)=>{const m=M.find(x=>x[0]===key);const v=m?m[5](b):null;return v==null||!isFinite(v)?null:v};
-const level=(key,b)=>{const v=val(key,b),s=v==null?null:scale(key,b);return s?s.lvl(v):null};
-const BETTER={fat:-1,fatKg:-1,visceral:-1,mage:-1,muscle:1,muscleKg:1,skel:1,skelKg:1,water:1,protein:1,bone:1};
-const TYPES=['VERY_LEAN','THIN','LEAN_MUSCULAR','HEALTHY','ATHLETE','MUSCULAR','SLIGHTLY_OVERWEIGHT','MUSCULAR_OBESE','HIDDEN_OBESE','OBESE'];
-function typeAt(c,r){return r===0?['VERY_LEAN','LEAN_MUSCULAR','ATHLETE','MUSCULAR_OBESE'][c]:r===1?['THIN','HEALTHY','MUSCULAR','MUSCULAR_OBESE'][c]:['HIDDEN_OBESE','HIDDEN_OBESE','SLIGHTLY_OVERWEIGHT','OBESE'][c]}
-function bodyType(b){if(b.fat==null)return null;const s=scale('bmi',b);if(!s)return null;return typeAt(s.idx(b.bmi),Math.min(2,scale('fat',b).idx(b.fat)))}
-function targets(b){const share=Bands.fat(b.p)[1]/100;let fat=null,muscle=null;
-  if(b.fatKg!=null){const lean=b.w-b.fatKg,ex=b.fatKg-lean*share/(1-share);fat=ex>.1?-ex:0}
-  if(b.muscleKg!=null)muscle=Math.max(0,Bands.muscleKg(b.p)[0]-b.muscleKg);
-  return {weight:b.ideal-b.w,fat,muscle}}
-return {hexB,toHex,parse,decode,match,mayChipsea,Chipsea,hello,Session,FMT,body,offsetFor,Bands,M,scale,val,level,LV,BETTER,TYPES,typeAt,bodyType,targets,
-  SVC:'0000fff0-0000-1000-8000-00805f9b34fb',NTF:'0000fff1-0000-1000-8000-00805f9b34fb',WR:'0000fff2-0000-1000-8000-00805f9b34fb'};
-})();
-/*VT-CORE-END*/
 
 /* ===================== v5.24 — VÜCUT ANALİZİ (Bluetooth tartı, Vyra'dan taşındı) =====================
    Tartıya VYORA kendisi bağlanır. Ölçüm S.body'ye yazılır; kilo ve yağ oranı o günün kaydına geçer,
@@ -9176,7 +9176,7 @@ function vtShare(){const L=vtList(),m=L.find(x=>x.id===VTS.sel)||L.slice().sort(
 /* ---------- Ana Sayfa kartı ve sekme ---------- */
 /* Ana Sayfa: Tuvalet kutucuğunun yerinde "Vücut Analizi" kutucuğu (kullanıcı isteği, 5.25) */
 ART.tarti=`<svg viewBox="0 0 100 80"><defs><linearGradient id="aT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4FFB8"/><stop offset="1" stop-color="#7FBF2E"/></linearGradient></defs><rect x="14" y="18" width="72" height="54" rx="14" fill="url(#aT)" opacity=".95"/><rect x="22" y="26" width="56" height="38" rx="9" fill="#0E1A10" opacity=".85"/><path d="M34 52a16 16 0 0 1 32 0" fill="none" stroke="#B9F36B" stroke-width="3" stroke-linecap="round"/><path d="M50 52l7-9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="52" r="3" fill="#fff"/></svg>`;
-function vtHomeSum(){const L=vtList().slice().sort((a,b)=>a.t-b.t),m=L[L.length-1];if(!m)return 'Tartıl';const b=vtBody(m);return vtF(m.w,1)+' kg'+(b.fat!=null?' · %'+vtF(b.fat,1):'')}
+function vtHomeSum(){try{const L=vtList().slice().sort((a,b)=>a.t-b.t),m=L[L.length-1];if(!m)return 'Tartıl';const b=vtBody(m);return vtF(m.w,1)+' kg'+(b.fat!=null?' · %'+vtF(b.fat,1):'')}catch(e){return 'Tartıl'}}
 function anaTarti(){const o=$('#ana-tarti');if(o)o.remove();const t=$('#v-ana [data-go=tarti]');if(!t)return;const s=t.querySelector('small');if(s)s.textContent=vtHomeSum();const a=t.querySelector('.an-art');if(a&&!a.innerHTML)a.innerHTML=ART.tarti}
 {const _r=renderAna;renderAna=function(){_r.apply(this,arguments);try{anaTarti()}catch(e){}}}
 {const _r=render;render=function(){if(TAB==='tarti'){$('#dlabel').textContent=dLabel(CUR);renderTarti();return}_r.apply(this,arguments)}}
@@ -9189,6 +9189,7 @@ CHANGELOG.unshift(['5.22','23.12.2026','Uygulama artık kendini güncelliyor: a�
 CHANGELOG.unshift(['5.23','23.12.2026','Ana Sayfa’nın en üstüne güncelleme menüsü geldi: sürüm numarasını gösterir, “Güncellemeyi denetle” ile istediğin an elle güncelleyebilirsin. Yeni sürüm indirilince açılışta “Şimdi güncelle / Sonra” penceresi çıkar; güncellemeden sonra yenilikler bir kez gösterilir.']);
 CHANGELOG.unshift(['5.24','25.12.2026','Vücut Analizi geldi: Bluetooth vücut analiz tartına VYORA kendisi bağlanır (OKOK, Chipsea, Xiaomi). Yağ, kas, su, iç yağ, kemik, protein, bazal metabolizma, metabolik yaş, vücut tipi, ideale uzaklık, değerlendirme, geçmiş grafiği ve paylaşım kartı. Tartılınca kilon ve yağ oranın günlük kayda geçer; günlük planın tartının verisiyle yeniden hesaplanır: ölçülen bazal metabolizma enerji ihtiyacını, yağsız kütle protein hedefini belirler. Yapay zekâ yorumu VYORA’daki anahtarınla çalışır. Eski Vyra yedeğini içe aktarabilirsin.']);
 CHANGELOG.unshift(['5.25','25.12.2026','Ana Sayfa’da Tuvalet kutucuğu kaldırıldı, yerine Tartı kutucuğu geldi: son kilonu ve yağ oranını gösterir, dokununca tartı ekranı açılır.']);
+CHANGELOG.unshift(['5.26','25.12.2026','Düzeltme: tartıyla ölçüm yapıldıktan sonra Ana Sayfa boş açılıyordu, düzeltildi. Kayıtların korundu.']);
 const UPD={st:'',cls:'',ready:null,busy:false};
 const updNat=()=>window.VitalNative&&VitalNative.appVersion;
 const updVer=()=>{try{return updNat()?VitalNative.appVersion()||APP_VER:APP_VER}catch(e){return APP_VER}};
