@@ -1054,7 +1054,7 @@ body.t-kardiyo .fab svg.i{display:none}body.t-kardiyo .fab::after{content:"";wid
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
-const APP_VER='5.23';
+const APP_VER='5.24';
 const CHANGELOG=[
  ['4.3','03.12.2026','Kardiyo artık alt menüde Analiz’in yanında ayrı bir sekme (menü 6 sekme; “Günlük Kayıtlar” → “Kayıtlar”). Sekmede: Bugün (aktif dakika halkası, kalori, adım-mesafe, ortalama nabız, uyarlanan öneri ve Başla), hızlı başlat (yürüyüş, tempolu, koşu, bisiklet, diğer), Bu hafta (günlük sütunlar, haftalık hedef, haftalık seri), Programım (seans takvimi), Geçmiş (türe göre süzme, nabız bölgesi şeridi, tüm geçmiş), İstatistik (4 hafta / 3 ay / 1 yıl; türlere göre dağılım, nabız bölgeleri), Kondisyon (dinlenme nabzı grafiği, aynı tempoda nabız, toparlanma), Rekorlar ve rozetler, Ayarlar (haftalık hedefi kendin seçebilirsin). Antrenman detayında nabız ve tempo grafiği ile önceki benzer antrenmanla karşılaştırma. Üst üste 4 gün antrenmanda ya da iki yoğun günden sonra dinlenme önerisi. Antrenman sürerken menüdeki Kardiyo simgesinde yeşil nokta.'],
  ['4.2','03.12.2026','Büyük güncelleme. Hatalar: yemek detayında gram artık rahatça düzeltiliyor (kutu boşalabilir, sayfa başa kaymaz; −10/+10/½/2× düğmeleri); şekerleme toplam uykuya ekleniyor (gece + şekerleme ayrı gösterilir); barkodsuz okunan içecek etiketleri (Beypazarı gibi) artık kaydediliyor, “324,873 mg/l”, “3.129,818”, “20 cl” gibi yazımlar doğru okunuyor, İçecek ekranında Barkod okut / Etiketten oku düğmeleri, özel içeceğe mineral alanları, hazır Beypazarı Maden Suyu. Yeni: Ana Sayfa’da Yaşam Koçun kartı (sabah brifingi, akşam özeti, hazır sorular) ve Alınan · Yakılan · Net satırı; protein, karbonhidrat, yağ ve kaloriye dokununca nereden geldiği; adımdan mesafe ve aktif kalori; Kardiyo bölümü (canlı antrenman, adım temposundan yoğunluk, sesli ve titreşimli yönlendirme, 3 hazır program, uyku ve yüke göre uyarlanan günlük öneri, elle ekleme, haftalık 150 dk, kişisel rekorlar, çift sayım koruması, güvenlik soruları); akıllı saatten canlı nabız (Huawei Watch GT 3 nabız yayını): nabız bölgeleri, bölge uyarısı, dinlenme nabzı ölçümü, nabza göre kalori; Analiz’de enerji dengesi grafiği; 12 yeni rozet ve ilerleme çubukları; her gün otomatik yedek (Belgeler/VYORA/Yedek), geri yükleme ve paylaşma; yapay zekâ koçu tuvalet hariç tüm verileri görür (Profil’den seçilebilir), sohbette anlattığını onayınla kaydeder, kardiyo planı ve antrenman yorumu yapar.'],
@@ -1707,6 +1707,8 @@ function macros(kcal,P,w){
   w=w||lastWeight();const sf=safety(P);
   const refW=w>P.hedef*1.25?P.hedef*1.15:w;
   let p=sf.kidney?0.8*w:clamp(1.6*refW,50,200);
+  /* v5.24: tartıdan son 45 günde yağsız kütle ölçüldüyse protein ona göre (yağsız kg başına 2,0 g; kas azsa 2,2 g) */
+  const LB=!sf.kidney&&typeof vtLean==='function'?vtLean():null;if(LB)p=clamp(LB.lean*(LB.lowMuscle?2.2:2.0),50,200);
   if(P.yas>=65&&!sf.kidney)p=Math.max(p,1.2*w);
   p=Math.round(Math.min(p,kcal*0.35/4));
   const f=Math.round(Math.max(kcal*0.28/9,0.6*w));
@@ -1730,7 +1732,7 @@ function autoAdjustForWeight(){
   if(!S.profile||!S.targets)return null;const tr=trendSeries();if(!tr.length)return null;const t=tr[tr.length-1].t,T=S.targets;
   if(T.wRef==null){T.wRef=r1(t);save();return null}
   if(Math.abs(t-T.wRef)<0.5)return null;
-  const P=S.profile,old=T.kcal,ow=T.wRef;T.tdee=Math.round(T.tdee*BMR({...P,kilo:t})/BMR({...P,kilo:ow}));
+  const P=S.profile,old=T.kcal,ow=T.wRef,wr=BMR({...P,kilo:t})/BMR({...P,kilo:ow});T.tdee=Math.round(T.tdee*wr);if(T.bmrB)T.bmrB=Math.round(T.bmrB*wr);
   const kk=kcalFromTdee(T.tdee,P,t);Object.assign(T,{kcal:kk.kcal,...macros(kk.kcal,P,t),rate:kk.rate,wRef:r1(t),upd:today()});
   kalmanInit(T);T.kf.x=T.tdee;
   T.hist.push({d:today(),kcal:T.kcal,tdee:T.tdee,why:`Kilo eğilimi ${String(ow).replace('.',',')} → ${String(r1(t)).replace('.',',')} kg; enerji ihtiyacı yeniden hesaplandı`});
@@ -8768,11 +8770,425 @@ if(S.profile&&!S.targets)initTargets(false);
 if(S.targets)kalmanInit(S.targets);
 if(S.pendAfter&&Object.keys(S.pendAfter).length){S.pendAfter={};save()}
 showTab(S.profile?'ana':'ayar');
+/*VT-CORE*/
+/* Tartı çözücü ve vücut formülleri. Vyra'nın (aynı yazar) çekirdeğinden JS'e taşındı.
+   Formüller yayımlanmış makalelerden: Sun 2003, Janssen 2000, Mifflin 1990, Müller 2004, Gallagher 2000. */
+const VT=(function(){
+const LB=0.45359237,IMP=[150,1500],inR=(v,r)=>v>=r[0]&&v<=r[1];
+const hexB=s=>{s=String(s||'').replace(/[^0-9a-fA-F]/g,'');const a=new Uint8Array(s.length>>1);for(let i=0;i<a.length;i++)a[i]=parseInt(s.substr(i*2,2),16);return a};
+const toHex=b=>Array.from(b,x=>x.toString(16).padStart(2,'0').toUpperCase()).join('');
+const u16be=(d,i)=>(d[i]<<8)|d[i+1],u16le=(d,i)=>d[i]|(d[i+1]<<8);
+const h16=v=>v.toString(16).toUpperCase().padStart(4,'0');
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+/* ham yayın kaydı */
+function parse(address,rec,name,rssi){const man=[],svc=[],sd=[];let ln=name||null,i=0;
+  while(i<rec.length){const L=rec[i];if(!L||i+L>=rec.length)break;const v=rec.subarray(i+2,i+1+L),t=rec[i+1];
+    if(t===2||t===3){for(let k=0;k+1<v.length;k+=2)svc.push(h16(u16le(v,k)))}
+    else if(t===6||t===7){for(let k=0;k+16<=v.length;k+=16){let h='';for(let j=15;j>=0;j--)h+=v[k+j].toString(16).padStart(2,'0');svc.push(h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20))}}
+    else if(t===8||t===9){if(!ln||!ln.trim())try{ln=new TextDecoder().decode(v).trim()}catch(e){}}
+    else if(t===0x16){if(v.length>=2)sd.push([h16(u16le(v,0)),v.slice(2)])}
+    else if(t===0xFF){if(v.length>=2)man.push([u16le(v,0),v.slice(2)])}
+    i+=L+1}
+  return {address,name:ln&&ln.trim()?ln.trim():null,man,svc:[...new Set(svc)],sd,rssi:rssi||0}}
+/* biçimler: [başlık, empedans gönderir] */
+const FMT={V20:['OKOK V20',1],V11:['OKOK V11',0],VF0:['OKOK VF0',0],C0:['OKOK C0',1],CHIPSEA:['Chipsea',1],XIAOMI_BODY:['Xiaomi Body Composition',1],XIAOMI_WEIGHT:['Xiaomi Mi Scale',0]};
+function chipseaWeight(hi,lo,p){const div=[10,1,100,10][(p>>1)&3],raw=(hi<<8)|lo;
+  switch((p>>3)&3){case 1:return raw/div/2;case 2:return raw/div*LB;case 3:return (hi*14+lo/div)*LB;default:return raw/div}}
+const R=(w,stable,z,body,off)=>({w,stable:!!stable,z:z==null?null:z,body:body||null,off:!!off});
+const ohms=raw=>{const z=raw/10;return inR(z,IMP)?z:null};
+const xor=(seed,d,a,b)=>{let x=seed;for(let i=a;i<b;i++)x^=d[i];return x};
+function v20(d){if(d.length!==19)return null;const s=xor(0x20,d,0,11),sum=d[12];if(sum!==s&&sum!==(s^d[11]))return null;const f=d[6];
+  return {fmt:'V20',r:R(u16be(d,8)/(f&4?100:10),f&1,ohms(u16be(d,10)))}}
+function v11(d){if(d.length!==23||d[16]!==xor(0xCA^0x11,d,0,16))return null;return {fmt:'V11',r:R(chipseaWeight(d[3],d[4],d[9]),d[1]&1)}}
+function vf0(d){if(d.length<4)return null;return {fmt:'VF0',r:R(u16le(d,2)/10,false)}}
+function c0(d){if(d.length<13)return null;const z=u16be(d,2);if(z&0x8000)return null;const p=d[6];return {fmt:'C0',r:R(chipseaWeight(d[0],d[1],p),p&1,ohms(z))}}
+function xclock(d,a){const y=u16le(d,a);return y>=1970&&y<=2100&&d[a+2]<=12&&d[a+3]<=31&&d[a+4]<=23&&d[a+5]<=59}
+function xkg(raw,lb,jin){return lb?raw/100*LB:jin?raw/100/2:raw/200}
+function xiaomi(ad){for(const [s,d] of ad.sd){
+  if(s==='181B'&&d.length===13&&xclock(d,2)){const c=d[1];const z=c&2?u16le(d,9):null;return {fmt:'XIAOMI_BODY',r:R(xkg(u16le(d,11),d[0]&1,c&0x40),c&0x20,z!=null&&inR(z,IMP)?z:null,null,c&0x80)}}
+  if(s==='181D'&&d.length===10&&xclock(d,3)){const c=d[0];return {fmt:'XIAOMI_WEIGHT',r:R(xkg(u16le(d,1),c&1,c&0x10),c&0x20,null,null,c&0x80)}}}
+  return null}
+function decode(ad){const x=xiaomi(ad);if(x)return x;let best=null;
+  for(const [id,data] of ad.man){const d=id===0x20CA?v20(data):id===0x11CA?v11(data):id===0xF0FF?vf0(data):(id&0xFF)===0xC0?c0(data):null;if(!d)continue;
+    if(!best||(d.r.stable&&!best.r.stable)||(best.r.w===0&&d.r.w>0))best=d}
+  return best}
+const KNOWN=['ADV','Chipsea','Yoda0','Yoda1','Bb-AM-D6','OKOK'];
+const isChipsea=ad=>!!ad.name&&ad.name.trim().toLowerCase()==='chipsea-ble';
+const mayChipsea=ad=>isChipsea(ad)||ad.svc.some(s=>s.toUpperCase()==='FFF0'||s.toLowerCase()==='0000fff0-0000-1000-8000-00805f9b34fb');
+function carries(d,addr){const mac=addr.split(':').map(x=>parseInt(x,16));if(mac.length!==6||mac.some(isNaN)||d.length<6)return false;const t=Array.from(d.slice(d.length-6));
+  return t.every((v,i)=>v===mac[i])||t.every((v,i)=>v===mac[5-i])}
+/* 2 = kesin tartı, 1 = olabilir, 0 = değil */
+function match(ad){const named=!!ad.name&&KNOWN.some(k=>ad.name.trim().toLowerCase().startsWith(k.toLowerCase()));const d=decode(ad);
+  if(!d)return isChipsea(ad)?2:named?1:0;
+  if(['V20','V11','XIAOMI_BODY','XIAOMI_WEIGHT'].includes(d.fmt))return 2;
+  return named||ad.man.some(m=>carries(m[1],ad.address))?2:1}
+/* bağlantılı Chipsea (FFF0/FFF1/FFF2) */
+function Chipsea(){const parts={};
+  function body(d,a){const fat=u16be(d,a)/10;if(!(fat>=3&&fat<=70))return null;const w=u16be(d,a+2)/10,m=u16be(d,a+4)/10,b=u16be(d,a+6),v=u16be(d,a+8)/10,bo=d[a+10]/10;
+    return {fat,water:w>=20&&w<=80?w:null,muscle:m>=10&&m<=95?m:null,bmr:b>=500&&b<=5000?b:null,visceral:v>=.5&&v<=60?v:null,bone:bo>=.5&&bo<=8?bo:null}}
+  function collect(f){const len=f[2]-2,part=f[4]>>4,cnt=f[4]&15;if(len<0||f.length<5+len||part<1||part>cnt)return null;
+    if(part===1)for(const k in parts)delete parts[k];parts[part]=f.slice(5,5+len);if(part!==cnt)return null;
+    const all=[];for(let i=1;i<=cnt;i++)all.push(parts[i]);for(const k in parts)delete parts[k];if(all.some(x=>!x))return null;
+    const n=all.reduce((s,x)=>s+x.length,0),o=new Uint8Array(n);let p=0;all.forEach(x=>{o.set(x,p);p+=x.length});return o}
+  return {accept(f){if(f.length<5||f[0]!==0xCA)return null;
+    if(f[1]===0x10){if(f.length<7)return null;const st=f[4]&1;return R(chipseaWeight(f[5],f[6],f[4]),st,null,st&&f.length>=18?body(f,7):null)}
+    if(f[1]===0x11){const k=f[3];
+      if(k===0||k===1)return f.length<12?null:R(chipseaWeight(f[5],f[6],f[11]),k===1);
+      if(k===18){const p=collect(f);if(!p||p.length<23)return null;const st=p[4]&1;return R(chipseaWeight(p[10],p[11],p[4]),st,null,st?body(p,12):null)}}
+    return null}}}
+function hello(p,now){const f=new Uint8Array(20);[0xCA,0x10,14,1,now.getFullYear()%100,now.getMonth()+1,now.getDate(),now.getHours(),now.getMinutes(),now.getSeconds(),0,0,0,1,p.male?1:0,p.age,Math.round(p.h)].forEach((v,i)=>f[i]=v&255);
+  let x=0;for(let i=1;i<=16;i++)x^=f[i];f[17]=x;return f}
+/* tek tartılış: canlı → analiz → bitti */
+const MIN_KG=5,ANALYZE_MS=14000,VF0_MS=2500,REPEAT_MS=90000;
+function Session(ignore){let st={k:'ara'},addr='',fmt='C0',setAt=0,setW=0,z=null,zW=0,same=0,last=0,fresh=!ignore;
+  const known=()=>z!=null&&Math.abs(zW-setW)<=.5?z:null;
+  const finish=b=>{st={k:'bitti',r:R(setW,true,known(),b),fmt,addr}};
+  return {get state(){return st},
+    on(a,f,r,now){if(st.k==='bitti'||r.w>400)return st;if(r.off&&st.k==='ara')return st;
+      if(r.w<MIN_KG){if(st.k!=='analiz')st={k:'ara'};if(ignore&&ignore.addr===a)fresh=true;return st}
+      if(!fresh&&ignore){if(ignore.addr===a&&Math.abs(ignore.w-r.w)<.001&&now-ignore.at<REPEAT_MS)return st;fresh=true}
+      addr=a;fmt=f;if(Math.abs(r.w-last)>.05)same=now;last=r.w;if(r.z!=null){z=r.z;zW=r.w}
+      const stable=r.stable||(f==='VF0'&&now-same>=VF0_MS),an=st.k==='analiz';
+      if(!stable){if(!an)st={k:'canli',w:r.w};else if(known()!=null)finish(null);return st}
+      if(!an)setAt=now;setW=r.w;
+      if(r.body||known()!=null||!FMT[f][1]||r.off)finish(r.body);else st={k:'analiz',w:setW};return st},
+    tick(now){if(st.k==='analiz'&&now-setAt>=ANALYZE_MS)finish(null);return st},
+    skip(){if(st.k==='analiz')finish(null);return st}}}
+/* ---------- vücut ---------- */
+const mif=(p,w)=>10*w+6.25*p.h-5*p.age+(p.male?5:-161);
+const ideal=p=>Math.max(30,p.male?(p.h-80)*.7:(p.h-70)*.6);
+const Bands={fat:p=>p.male?(p.age<40?[8,20,25]:p.age<60?[11,22,28]:[13,25,30]):(p.age<40?[21,33,39]:p.age<60?[23,34,40]:[24,36,42]),
+  skel:p=>p.male?(p.age<40?[33.3,39.4]:p.age<60?[33.1,39.2]:[32.9,39]):(p.age<40?[24.3,30.4]:p.age<60?[24.1,30.2]:[23.9,30]),
+  muscleKg:p=>p.male?(p.h<160?[38.5,46.6]:p.h<170?[44,52.5]:[49.4,59.5]):(p.h<150?[29.1,34.8]:p.h<160?[32.9,37.6]:[36.5,42.6]),
+  boneKg:(p,w)=>p.male?(w<60?2.5:w<75?2.9:3.2):(w<45?1.8:w<60?2.2:2.5)};
+function mk(p,w,o){const b=Object.assign({p,w,fat:null,water:null,muscle:null,skel:null,bone:null,visceral:null,bmr:mif(p,w),mage:null},o||{});
+  b.bmi=w/Math.pow(p.h/100,2);b.fatKg=b.fat!=null?w*b.fat/100:null;b.leanKg=b.fatKg!=null?w-b.fatKg:null;b.waterKg=b.water!=null?w*b.water/100:null;
+  b.muscleKg=b.muscle!=null?w*b.muscle/100:null;b.skelKg=b.skel!=null?w*b.skel/100:null;
+  b.protein=b.muscle!=null&&b.water!=null?Math.max(0,b.muscle-b.water):null;b.proteinKg=b.protein!=null?w*b.protein/100:null;
+  b.ideal=ideal(p);b.obesity=(w/b.ideal-1)*100;b.analyzed=b.fat!=null;return b}
+function body(p,w,z,sent){if(p.age<18||w<=0)return mk(p,w);const fr=p.male?[4,60]:[9,65];let s2r,raw;
+  const r=z!=null&&inR(z,IMP)?z:null;
+  if(r!=null){s2r=p.h*p.h/r;raw=p.male?-10.678+.262*w+.652*s2r+.015*r:-9.529+.168*w+.696*s2r+.016*r}
+  else if(sent){raw=w*(1-sent.fat/100);s2r=p.male?(raw+10.678-.262*w-7.5)/.652:(raw+9.529-.168*w-8)/.696}
+  else return mk(p,w);
+  const fat=clamp(100*(1-raw/w)+(p.off||0),fr[0],fr[1]),lean=w*(1-fat/100),sc=lean/raw,own=sent&&!(p.off)?sent:null;
+  const water=own&&own.water!=null?w*own.water/100:clamp(sc*(p.male?1.203+.176*w+.449*s2r:3.747+.113*w+.45*s2r),.68*lean,.78*lean);
+  const bone=own&&own.bone!=null?own.bone:lean*(p.male?.048:.05);
+  const muscle=own&&own.muscle!=null?w*own.muscle/100:lean-bone;
+  const skel=clamp(sc*(.401*s2r+(p.male?3.825:0)-.071*p.age+5.102),.35*lean,.62*lean);
+  const mue=(.05192*lean+.04036*(w-lean)+(p.male?.869:0)-.01181*p.age+2.992)*239.006;
+  const fmi=(w-lean)/Math.pow(p.h/100,2);const vis=Math.round(clamp(p.male?2.6*fmi+.1*p.age-9.4:1.4*fmi+.08*p.age-7.9,1,59)*2)/2;
+  const fb=Bands.fat(p),usual=(fb[0]+fb[1])/2+2.5,mage=clamp(Math.round(p.age+clamp((fat-usual)*.7,-12,15)),18,90);
+  return mk(p,w,{fat,water:100*water/w,muscle:100*muscle/w,skel:100*skel/w,bone,visceral:own&&own.visceral!=null?own.visceral:vis,bmr:own&&own.bmr!=null?own.bmr:(mif(p,w)+mue)/2,mage})}
+function offsetFor(p,w,z,sent,target){const b=body(Object.assign({},p,{off:0}),w,z,sent);if(b.fat==null)return null;const o=target-b.fat;return Math.abs(o)<=20?o:null}
+/* ölçütler: [anahtar, ad, birim, ondalık, empedans gerekir, değer] */
+const LV={LOW:'Düşük',HEALTHY:'Sağlıklı',HIGH:'Yüksek',OBESE:'Çok yüksek',EXCELLENT:'Çok iyi'};
+function Sc(limits,levels,hiFine){return {limits,levels,hiFine:!!hiFine,
+  idx(v){return limits.filter(l=>v>=l).length},lvl(v){return levels[this.idx(v)]},
+  tone(l){return l==='LOW'?'low':l==='HEALTHY'?'good':l==='EXCELLENT'?'great':l==='HIGH'?(hiFine?'good':'warn'):'bad'},
+  pos(v){const i=this.idx(v),n=limits.length,step=(limits[n-1]-limits[0])>0?(limits[n-1]-limits[0])/Math.max(1,n-1):limits[0]*.2;
+    const lo=i===0?limits[0]-step:limits[i-1],hi=i===n?limits[n-1]+step:limits[i];return (i+clamp((v-lo)/(hi-lo),.04,.96))/levels.length},
+  get healthy(){const i=levels.indexOf('HEALTHY');return [i>0?limits[i-1]:null,i<limits.length?limits[i]:null]}}}
+const F4=['LOW','HEALTHY','HIGH','OBESE'],F3=['LOW','HEALTHY','HIGH'],B3=['LOW','HEALTHY','EXCELLENT'];
+const M=[['weight','Kilo','kg',2,0,b=>b.w],['bmi','BMI','',1,0,b=>b.bmi],['fat','Yağ oranı','%',1,1,b=>b.fat],['fatKg','Yağ kütlesi','kg',1,1,b=>b.fatKg],
+  ['leanKg','Yağsız kütle','kg',1,1,b=>b.leanKg],['muscle','Kas oranı','%',1,1,b=>b.muscle],['muscleKg','Kas kütlesi','kg',1,1,b=>b.muscleKg],
+  ['skel','İskelet kası','%',1,1,b=>b.skel],['skelKg','İskelet kası kütlesi','kg',1,1,b=>b.skelKg],['water','Vücut suyu','%',1,1,b=>b.water],
+  ['waterKg','Su kütlesi','kg',1,1,b=>b.waterKg],['protein','Protein','%',1,1,b=>b.protein],['bone','Kemik kütlesi','kg',2,1,b=>b.bone],
+  ['visceral','İç yağ','',1,1,b=>b.visceral],['bmr','Bazal metabolizma','kcal',0,0,b=>b.bmr],['mage','Metabolik yaş','yaş',0,1,b=>b.mage],['obesity','Obezite derecesi','%',1,0,b=>b.obesity]];
+function scale(key,b){const p=b.p;if(p.age<18)return null;const w=b.w,kg=a=>a.map(x=>x*w/100),fat=Bands.fat(p),mu=Bands.muscleKg(p),sk=Bands.skel(p),wa=p.male?[55,65]:[45,60],m2=Math.pow(p.h/100,2);
+  switch(key){case 'weight':return Sc([18.5*m2,25*m2,30*m2],F4);case 'bmi':return Sc([18.5,25,30],F4);case 'fat':return Sc(fat,F4);case 'fatKg':return Sc(kg(fat),F4);
+    case 'muscle':return Sc([mu[0]/w*100,mu[1]/w*100],B3);case 'muscleKg':return Sc(mu,B3);case 'skel':return Sc(sk,B3);case 'skelKg':return Sc(kg(sk),B3);
+    case 'water':return Sc(wa,F3,1);case 'waterKg':return Sc(kg(wa),F3,1);case 'protein':return Sc([16,20],F3,1);
+    case 'bone':{const x=Bands.boneKg(p,w);return Sc([x-.4,x],B3)}case 'visceral':return Sc([10,15],['HEALTHY','HIGH','OBESE']);
+    case 'bmr':{const x=mif(p,b.ideal);return Sc([x*.9,x*1.15],F3,1)}case 'mage':return Sc([p.age-2,p.age+2],['EXCELLENT','HEALTHY','HIGH']);
+    case 'obesity':return Sc([-10,10,20],F4)}return null}
+const val=(key,b)=>{const m=M.find(x=>x[0]===key);const v=m?m[5](b):null;return v==null||!isFinite(v)?null:v};
+const level=(key,b)=>{const v=val(key,b),s=v==null?null:scale(key,b);return s?s.lvl(v):null};
+const BETTER={fat:-1,fatKg:-1,visceral:-1,mage:-1,muscle:1,muscleKg:1,skel:1,skelKg:1,water:1,protein:1,bone:1};
+const TYPES=['VERY_LEAN','THIN','LEAN_MUSCULAR','HEALTHY','ATHLETE','MUSCULAR','SLIGHTLY_OVERWEIGHT','MUSCULAR_OBESE','HIDDEN_OBESE','OBESE'];
+function typeAt(c,r){return r===0?['VERY_LEAN','LEAN_MUSCULAR','ATHLETE','MUSCULAR_OBESE'][c]:r===1?['THIN','HEALTHY','MUSCULAR','MUSCULAR_OBESE'][c]:['HIDDEN_OBESE','HIDDEN_OBESE','SLIGHTLY_OVERWEIGHT','OBESE'][c]}
+function bodyType(b){if(b.fat==null)return null;const s=scale('bmi',b);if(!s)return null;return typeAt(s.idx(b.bmi),Math.min(2,scale('fat',b).idx(b.fat)))}
+function targets(b){const share=Bands.fat(b.p)[1]/100;let fat=null,muscle=null;
+  if(b.fatKg!=null){const lean=b.w-b.fatKg,ex=b.fatKg-lean*share/(1-share);fat=ex>.1?-ex:0}
+  if(b.muscleKg!=null)muscle=Math.max(0,Bands.muscleKg(b.p)[0]-b.muscleKg);
+  return {weight:b.ideal-b.w,fat,muscle}}
+return {hexB,toHex,parse,decode,match,mayChipsea,Chipsea,hello,Session,FMT,body,offsetFor,Bands,M,scale,val,level,LV,BETTER,TYPES,typeAt,bodyType,targets,
+  SVC:'0000fff0-0000-1000-8000-00805f9b34fb',NTF:'0000fff1-0000-1000-8000-00805f9b34fb',WR:'0000fff2-0000-1000-8000-00805f9b34fb'};
+})();
+/*VT-CORE-END*/
+
+/* ===================== v5.24 — VÜCUT ANALİZİ (Bluetooth tartı, Vyra'dan taşındı) =====================
+   Tartıya VYORA kendisi bağlanır. Ölçüm S.body'ye yazılır; kilo ve yağ oranı o günün kaydına geçer,
+   kalori hedefi kilo eğilimine göre kendiliğinden güncellenir. Yorum VYORA'nın kendi yapay zekâ anahtarıyla. */
+(function(){const st=document.createElement('style');st.textContent=`
+.vt-h{display:flex;align-items:center;gap:10px;margin:2px 0 12px}.vt-h h2{margin:0;font-size:20px}.vt-h .nb{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center;flex:none}
+.vt-w{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.vt-dial{position:relative;width:200px;height:200px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,var(--pri-soft),transparent 70%),var(--card2);border:1px solid var(--pri-line)}
+.vt-dial svg{position:absolute;inset:0;width:100%;height:100%}
+.vt-dial .v{position:relative;display:flex;flex-direction:column;align-items:center}.vt-dial .v b{font-size:44px;font-variant-numeric:tabular-nums;line-height:1}.vt-dial .v small{color:var(--mut);font-size:13px;margin-top:4px}
+.vt-dial.go svg .arc{animation:vtSpin 1.6s linear infinite;transform-origin:50% 50%}@keyframes vtSpin{to{transform:rotate(360deg)}}
+.vt-dial.an{border-color:var(--acc)}.vt-dial.ok{border-color:var(--ok)}
+.vt-st{font-weight:700;font-size:15px}.vt-hint{font-size:12.5px;color:var(--mut);max-width:320px}
+.vt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vt-m{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:10px 11px;text-align:left;color:var(--ink);font:inherit;min-width:0;display:flex;flex-direction:column;gap:3px}
+.vt-m .n{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vt-m .x{display:flex;align-items:baseline;gap:4px}.vt-m .x b{font-size:20px;font-variant-numeric:tabular-nums}.vt-m .x span{font-size:12px;color:var(--mut)}
+.vt-m .dl{font-size:11.5px;font-variant-numeric:tabular-nums}
+.vt-chip{display:inline-flex;align-items:center;font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;align-self:flex-start;background:color-mix(in srgb,var(--tc) 18%,transparent);color:var(--tc)}
+.vt-bar{position:relative;display:flex;gap:2px;height:6px;margin-top:3px}.vt-bar i{flex:1;border-radius:3px;opacity:.55}.vt-bar em{position:absolute;top:-3px;width:4px;height:12px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 2px var(--card2);transform:translateX(-50%)}
+.t-low{--tc:#FFC83D}.t-good{--tc:var(--ok)}.t-great{--tc:#4FC3F7}.t-warn{--tc:var(--warn)}.t-bad{--tc:var(--bad)}
+.vt-type{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:6px}.vt-type div{font-size:10.5px;text-align:center;border-radius:10px;padding:8px 2px;background:var(--card2);border:1px solid var(--line);color:var(--mut);line-height:1.2;min-height:40px;display:grid;place-items:center}
+.vt-type div.on{background:var(--pri-soft);border:2px solid var(--pri);color:var(--ink);font-weight:700}
+.vt-tg{display:flex;align-items:center;gap:10px;padding:7px 0}.vt-tg span{width:44px;font-weight:700;font-size:13px}.vt-tg .tb{flex:1;height:8px;border-radius:99px;background:var(--card2);overflow:hidden}.vt-tg .tb i{display:block;height:100%;background:var(--acc);border-radius:99px}.vt-tg b{min-width:70px;text-align:right;font-size:13px}
+.vt-ev li{font-size:13.5px;line-height:1.4;margin-bottom:6px}.vt-ai h4{margin:12px 0 4px;font-size:14px;color:var(--pri)}.vt-ai p{margin:0 0 6px;font-size:13.5px;line-height:1.5}.vt-ai ul{margin:0 0 6px;padding-left:18px;font-size:13.5px;line-height:1.5}
+.vt-hi{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.vt-hi:first-child{border-top:0}.vt-hi .grow small{display:block;color:var(--mut);font-size:12px}.vt-hi.on b{color:var(--pri)}
+.vt-chart svg{width:100%;height:auto;display:block}.vt-chart text{fill:var(--mut);font-size:9px}
+.vt-home{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:var(--ink);font:inherit}.vt-home .ic2{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--pri-soft);color:var(--pri);flex:none}.vt-home .ic2 svg.i{width:26px;height:26px}
+.vt-home small{display:block;color:var(--mut);font-size:12.5px}`;document.head.appendChild(st)})();
+(function(){const v=document.createElement('section');v.className='view';v.id='v-tarti';const a=$('#v-ayar');a.parentNode.insertBefore(v,a)})();
+const VTN={weight:['Toplam vücut ağırlığın. Yemek, su ve uykuyla gün içinde bir iki kilo oynar; bu yüzden tek ölçüm değil, gidişat önemlidir.','Her gün aynı saatte, mümkünse sabah kahvaltıdan önce tartıl.'],
+ bmi:['Kilonun boyun karesine bölümü. Hızlı bir tarama ölçüsüdür, kası yağdan ayıramaz.','Yağ oranıyla birlikte oku. Kaslı birinin BMI değeri yüksek çıkıp yağı düşük olabilir.'],
+ fat:['Kilonun ne kadarının yağ olduğu. Sağlıklı aralık cinsiyete göre değişir, yaşla biraz yükselir.','Küçük bir kalori açığı, düzenli yürüyüş ve kuvvet egzersizi yağı azaltırken kası korur.'],
+ fatKg:['Aynı yağın kilogram karşılığı. Kilo verirken düşmesini isteyeceğin sayı budur.','Aydan aya karşılaştır. Haftada yarım kilo kadar yağ kaybı dengeli bir hızdır.'],
+ leanKg:['Yağ dışındaki her şey: kas, su, organlar ve kemik.','Kilo verirken sabit kalmasını hedefle. En çok protein ve kuvvet egzersizi işe yarar.'],
+ muscle:['Suyu dahil bütün kas dokusu: iskelet kası, kalp ve organ kasları.','Haftada iki üç kuvvet antrenmanı kas yapmak ve korumak için yeterlidir.'],
+ muscleKg:['Kas dokusunun kilogram karşılığı; boyuna göre olağan değerle karşılaştırılır.','Her öğünde protein al, antrenmanlar arasında kaslara bir gün dinlenme ver.'],
+ skel:['Çalıştırabildiğin kaslar: kol, bacak, sırt ve karın. Seni taşır, dinlenirken de enerji yakar.','Çömelme, çekiş ve şınav en büyük kas gruplarını en kısa sürede çalıştırır.'],
+ skelKg:['Çalıştırılabilir kasın kilogram karşılığı.','Yavaş değişir. Haftalara değil, üç aylık adımlara bak.'],
+ water:['Kilonun ne kadarının su olduğu. Yağ az su tutar, bu yüzden yağ arttıkça bu oran düşer.','Suyu güne yay; spordan veya sıcak duştan hemen sonra ölçüm yapma.'],
+ waterKg:['Vücut suyunun kilogram karşılığı; litre olarak da hemen hemen aynı sayıdır.','Bir anda bir kilo ve üstü oynama neredeyse her zaman sudur, yağ değil.'],
+ protein:['Suyu çıkarıldığında kastan geriye kalan katı kısım.','Baklagil, yumurta, balık, yoğurt ve yağsız eti güne yaymak tek büyük porsiyondan iyidir.'],
+ bone:['Kemiklerindeki tahmini mineral. Yağsız kütleden hesaplanır, kemik yoğunluğu testi değildir.','Kalsiyum, D vitamini ve yürüyüş gibi ayakta yapılan hareketler kemiği güçlü tutar.'],
+ visceral:['Organların çevresindeki yağ için bir derece. 10 altı sağlıklıdır, 15 ve üstü harekete geçme işaretidir.','Tempolu yürüyüşe, daha az şeker ve alkole, iyi uykuya hızlı yanıt verir.'],
+ bmr:['Vücudunun tam dinlenirken bir günde harcadığı enerji. Büyük beden ve fazla kas daha çok ister.','Uzun süre bunun çok altında yemek ilerlemeyi yavaşlatır. Ölçülü bir açık hedefle.'],
+ mage:['Vücut yapının hangi yaşa benzediği. Gerçek yaşının altında olması iyi işarettir.','Yağ oranını izler; yağı azaltan her şey bunu da düşürür.'],
+ obesity:['Kilonun, boyuna göre ideal kilonun ne kadar üstünde ya da altında olduğu.','Yüzde -10 ile +10 arası sağlıklı sayılır. Küçük adımlarla yaklaş.']};
+const VTT={VERY_LEAN:['Aşırı zayıf','Kilo da yağ da sağlıklı aralığın altında. Önce yeterli beslenmek, yanında hafif kuvvet çalışmak gerekir.'],THIN:['Zayıf','Kilo düşük, yağ normal. Biraz daha kas seni dengeye getirir.'],
+ LEAN_MUSCULAR:['İnce kaslı','Normal kilo, az yağ. Proteini aksatma, dinlenmeye zaman ayır.'],HEALTHY:['Sağlıklı','Kilo da yağ da sağlıklı aralıkta. Hedef bunu korumak.'],ATHLETE:['Sporcu','Kilo ortalamanın üstünde ama kaynağı kas. Yağ düşük.'],
+ MUSCULAR:['Kas tipi','Kilo ortalamanın üstünde, yağ oranı sağlıklı. Farkın çoğu kastan geliyor.'],SLIGHTLY_OVERWEIGHT:['Hafif kilolu','Kilo ve yağ biraz yüksek. Bunu çevirmek için günlük küçük değişiklikler yeter.'],
+ MUSCULAR_OBESE:['Kas tipi obezite','Çok yüksek kilo, arkasında bol kas var. Tansiyonunu ve iç yağını takip et.'],HIDDEN_OBESE:['Gizli obezite','Tartı normal görünür ama yağ yüksek, kas az. Kilo vermekten çok kuvvet egzersizi önemli.'],
+ OBESE:['Obezite','Kilo da yağ da yüksek. Kilonun yüzde beşini vermek bile sağlığına ölçülür fayda sağlar.']};
+const VTS={on:false,st:{k:'yok'},ses:null,seen:null,cs:null,csAddr:null,csBusy:false,t:null,t0:0,sel:null,rng:90,msg:'',ai:false};
+const vtNat=()=>!!(window.VitalNative&&VitalNative.scaleScan);
+const vtF=(v,d)=>v==null?'—':Number(v).toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+function vtPerson(){const P=S.profile||{};return {male:P.cins!=='k',age:+P.yas||30,h:+P.boy||170,off:(S.scale&&S.scale.off)||0}}
+function vtList(){if(!Array.isArray(S.body))S.body=[];return S.body}
+function vtBody(m){return VT.body(vtPerson(),m.w,m.z,m.sb)}
+const vtM=key=>VT.M.find(x=>x[0]===key);
+function vtVal(key,b){const m=vtM(key),v=VT.val(key,b);return v==null?'—':vtF(v,key==='weight'?2:m[3])}
+function vtUnit(key){const u=vtM(key)[2];return u}
+function vtTone(key,b){const v=VT.val(key,b),s=v==null?null:VT.scale(key,b);return s?s.tone(s.lvl(v)):null}
+function vtWhen(t){const d=new Date(t);return d.getDate()+' '+AY[d.getMonth()]+' '+d.getFullYear()+', '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+/* ---------- tartıyla konuşma ---------- */
+function vtStart(){if(!vtNat()){vtNeedApk();return}if(!S.profile){toast('Önce profilini (boy, yaş, cinsiyet) doldur');return}
+  VTS.on=true;VTS.ses=VT.Session(VTS.seen);VTS.st={k:'ara'};VTS.cs=null;VTS.csAddr=null;VTS.csBusy=false;VTS.msg='Tartı aranıyor…';VTS.t0=Date.now();
+  try{VitalNative.scaleScan()}catch(e){}clearInterval(VTS.t);VTS.t=setInterval(vtTick,500);vtPanel()}
+function vtStop(msg){VTS.on=false;clearInterval(VTS.t);try{VitalNative.scaleStop()}catch(e){}if(VTS.csAddr)try{VitalNative.scaleDisconnect()}catch(e){}VTS.csAddr=null;if(msg!=null)VTS.msg=msg;vtPanel()}
+function vtTick(){if(!VTS.on||!VTS.ses)return;const s=VTS.ses.tick(Date.now());vtState(s);
+  if(VTS.st.k==='ara'&&Date.now()-VTS.t0>180000)vtStop('Tartı bulunamadı. Tartıya çıkıp ekranı yanınca tekrar dene.')}
+function vtState(s){const old=VTS.st.k;VTS.st=s;if(s.k==='bitti'&&old!=='bitti'){vtDone(s);return}if(s.k!==old||s.k==='canli')vtPanel()}
+function vtFeed(addr,fmt,r){if(!VTS.on||!VTS.ses)return;const sc=S.scale;if(sc&&sc.addr&&sc.addr!==addr&&!VTS.any)return;vtState(VTS.ses.on(addr,fmt,r,Date.now()))}
+window.vyScale=function(j){let e;try{e=JSON.parse(j)}catch(x){return}
+  if(e.t==='scan'){if(e.st==='ok'||e.st==='asking')return;VTS.on=false;clearInterval(VTS.t);
+    VTS.msg=e.st==='off'?'Bluetooth kapalı. Açıp tekrar dene.':e.st==='nobt'?'Bu telefonda Bluetooth LE yok.':e.st==='noperm'?'Bluetooth izni verilmedi. İzin verince tartı bulunur.':'Tarama başlatılamadı ('+e.st+').';vtPanel();return}
+  if(!VTS.on)return;
+  if(e.t==='adv'){const ad=VT.parse(e.a,VT.hexB(e.d),e.n||null,+e.r||0);const m=VT.match(ad);if(!m&&!VT.mayChipsea(ad))return;
+    const d=VT.decode(ad);if(d){if(m===2||(S.scale&&S.scale.addr===e.a)||d.r.w>=5){VTS.lastName=ad.name;vtFeed(e.a,d.fmt,d.r)}return}
+    if(VT.mayChipsea(ad)&&!VTS.csAddr&&!VTS.csBusy&&(!S.scale||!S.scale.addr||S.scale.addr===e.a)){VTS.csBusy=true;VTS.csAddr=e.a;VTS.cs=VT.Chipsea();VTS.lastName=ad.name;VTS.msg='Tartıya bağlanılıyor…';vtPanel();
+      const p=vtPerson();try{VitalNative.scaleConnect(e.a,VT.SVC,VT.NTF,VT.WR,VT.toHex(VT.hello(p,new Date())))}catch(x){}}
+    return}
+  if(e.t==='con'){VTS.msg='Tartıya bağlandı. Çıplak ayakla çık.';vtPanel();return}
+  if(e.t==='ntf'&&VTS.cs){const r=VTS.cs.accept(VT.hexB(e.d));if(r)vtFeed(VTS.csAddr,'CHIPSEA',r);return}
+  if(e.t==='end'){VTS.csBusy=false;if(VTS.st.k!=='bitti'){VTS.csAddr=null;setTimeout(()=>{VTS.csBusy=false},2500)}return}
+  if(e.t==='err'){VTS.msg='Tarama hatası: '+(e.m||'');vtPanel()}};
+function vtDone(s){const r=s.r,now=Date.now();VTS.seen={addr:s.addr,w:r.w,z:r.z,at:now};
+  const m={id:now,t:now,w:Math.round(r.w*100)/100,z:r.z,sb:r.body||null,fmt:s.fmt};vtList().push(m);
+  if(!S.scale||S.scale.addr!==s.addr)S.scale=Object.assign({},S.scale||{},{addr:s.addr,name:VTS.lastName||VT.FMT[s.fmt][0],fmt:s.fmt});
+  const b=vtBody(m),k=today(),d=getDay(k);d.weight=r1(m.w);if(b.fat!=null)d.bodyfat=r1(b.fat);save();
+  try{evalBadges()}catch(e){}const k0=S.targets?S.targets.kcal:null;try{autoAdjustForWeight()}catch(e){}let pl=null;try{pl=vtApplyPlan(m,b,k0)}catch(e){}
+  VTS.sel=m.id;vtStop(b.analyzed?'Ölçüm kaydedildi. Vücut analizi hazır.':'Kilo kaydedildi. Vücut analizi için çıplak ayakla, kıpırdamadan bekle.');
+  try{VitalNative.vibrate&&VitalNative.vibrate(120)}catch(e){}
+  const k1=S.targets?S.targets.kcal:null;
+  toast(k0!=null&&k1!==k0?`Tartı kaydedildi. Günlük planın tartına göre güncellendi: ${fN(k0)} → ${fN(k1)} kcal`:'Tartı kaydedildi, günlük kilona işlendi',5000);
+  if(TAB==='tarti')renderTarti()}
+/* v5.24: tartının vücut analizi günlük planı belirler. Ölçülen bazal metabolizma (yağsız kütleden) Mifflin tahmininin
+   yerine geçer; VYORA'nın öğrendiği hareket payı korunur. Protein yağsız kütleden hesaplanır (macros içinde vtLean). */
+function vtLean(){const L=vtList().slice().sort((a,b)=>b.t-a.t);for(const m of L){if(Date.now()-m.t>45*864e5)return null;const b=vtBody(m);
+  if(b.leanKg!=null)return {lean:b.leanKg,lowMuscle:VT.level('muscleKg',b)==='LOW',t:m.t}}return null}
+function vtApplyPlan(m,b,k0){if(!S.profile||!S.targets||!b.analyzed)return null;const T=S.targets,P=S.profile,w=b.w;
+  const basis=T.bmrB||BMR({...P,kilo:w}),fac=clamp(T.tdee/basis,1.1,2.1),tdee=Math.round(fac*b.bmr),old={kcal:k0!=null?k0:T.kcal,p:T.p};
+  const kk=kcalFromTdee(tdee,P,w);Object.assign(T,{tdee,kcal:kk.kcal,...macros(kk.kcal,P,w),rate:kk.rate,upd:today(),bmrB:Math.round(b.bmr)});kalmanInit(T);T.kf.x=tdee;
+  T.hist.push({d:today(),kcal:T.kcal,tdee,why:`Tartı analizi: ölçülen bazal metabolizma ${fN(b.bmr)} kcal, yağsız kütle ${vtF(b.leanKg,1)} kg, yağ %${vtF(b.fat,1)}`});
+  m.plan={k0:old.kcal,k1:T.kcal,p0:old.p,p1:T.p,bmr:Math.round(b.bmr),tdee};save();return m.plan}
+function vtPlanCard(m,b){const T=S.targets;if(!T)return '';const pl=m.plan,latest=vtList().every(x=>x.t<=m.t);
+  return `<div class="an-card"><h3>${ic('flame')}Günlük planın<small>${b.analyzed?'tartına göre':'kilona göre'}</small></h3>
+   <div class="vt-grid">${[['Kalori',fN(T.kcal),'kcal'],['Protein',fN(T.p),'g'],['Karbonhidrat',fN(T.c),'g'],['Yağ',fN(T.f),'g'],['Su',fL(waterGoal()),''],['Enerji harcaman',fN(T.tdee),'kcal']].map(([n,v,u])=>`<div class="vt-m"><span class="n">${n}</span><span class="x"><b>${v}</b><span>${u}</span></span></div>`).join('')}</div>
+   <div class="sm" style="margin-top:10px">${pl&&latest?`Bu ölçümle bazal metabolizman <b>${fN(pl.bmr)} kcal</b> ölçüldü; günlük enerji harcaman ${fN(pl.tdee)} kcal olarak yeniden hesaplandı. ${pl.k0!==pl.k1?`Kalori hedefin ${fN(pl.k0)} → <b>${fN(pl.k1)} kcal</b>`:'Kalori hedefin aynı kaldı'}${pl.p0!==pl.p1?`, protein ${fN(pl.p0)} → <b>${fN(pl.p1)} g</b> (yağsız kütlene göre)`:''}.`:b.analyzed?'Plan en son vücut analizine göre hesaplanır: ölçülen bazal metabolizma enerji ihtiyacını, yağsız kütle protein hedefini belirler.':'Bu ölçümde vücut analizi yok; plan kilona göre. Çıplak ayakla tartılırsan bazal metabolizma ve yağsız kütlenle hesaplanır.'}</div>
+   <div class="row" style="margin-top:10px"><button class="btn line grow" id="vtPlanGo">${ic('utensils','s')}Bugünkü kayıtlara git</button></div></div>`}
+function vtNeedApk(){openSheet(`<div class="sh-h"><h2>${ic('scale')} Yeni APK gerekiyor</h2><button class="x" onclick="closeSheet()" aria-label="Kapat">×</button></div>
+  <div class="sm">Tartıyla Bluetooth üzerinden konuşmak telefonun yeni bir özelliğini istiyor; bu yüzden VYORA AI’nin <b>v5.24 APK</b>’sını bir kez kurman gerekiyor. Kayıtların, Google girişin ve temaların korunur.</div>
+  <div class="row" style="margin-top:12px"><button class="btn grow" onclick="closeSheet()">Tamam</button></div>`)}
+/* ---------- ekran ---------- */
+function vtPanel(){const el=$('#vtPanel');if(!el)return;const s=VTS.st,on=VTS.on;
+  const k=on?s.k:'yok',w=s.w!=null?s.w:null;let big='—',sub='kg',cls='',stt='';
+  if(k==='ara'){stt=VTS.msg||'Tartı aranıyor…';cls='go'}
+  else if(k==='canli'){big=vtF(w,2);stt='Ölçülüyor… kıpırdama';cls='go'}
+  else if(k==='analiz'){big=vtF(w,2);stt='Vücut analizi yapılıyor… çıplak ayakla bekle';cls='go an'}
+  else{const L=vtList().slice(-1)[0];if(L){big=vtF(L.w,2)}stt=VTS.msg||(L?'Son ölçüm: '+vtWhen(L.t):'Henüz ölçüm yok');cls=L&&VTS.msg?'ok':''}
+  el.innerHTML=`<div class="vt-w"><div class="vt-dial ${cls}"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="var(--line)" stroke-width="3" stroke-dasharray="2 6"/>${on?`<circle class="arc" cx="100" cy="100" r="92" fill="none" stroke="${k==='analiz'?'var(--acc)':'var(--pri)'}" stroke-width="5" stroke-linecap="round" stroke-dasharray="90 488"/>`:''}</svg>
+   <div class="v"><b>${big}</b><small>${sub}</small></div></div>
+   <div class="vt-st">${esc(stt)}</div>
+   ${!vtNat()?`<div class="vt-hint">Tartı bağlantısı için uygulamanın v5.24 APK’sı gerekiyor.</div>`:on?`<div class="vt-hint">Tartının ekranı yanmalı. Vücut analizi için çıplak ayakla, iki ayağın metal kısımlara değecek şekilde 10–15 saniye bekle.</div>`:''}
+   <div class="row" style="width:100%">${on?(k==='analiz'?`<button class="btn line grow" id="vtSkip">Analizi bekleme</button>`:'')+`<button class="btn line grow" id="vtStop">Durdur</button>`:`<button class="btn grow" id="vtGo">${ic('scale','s')}Tartıl</button>`}</div></div>`;
+  const g=$('#vtGo');if(g)g.onclick=vtStart;const x=$('#vtStop');if(x)x.onclick=()=>vtStop('Durduruldu.');const sk=$('#vtSkip');if(sk)sk.onclick=()=>{if(VTS.ses)vtState(VTS.ses.skip())}}
+function vtBar(key,b){const v=VT.val(key,b),s=v==null?null:VT.scale(key,b);if(!s)return '';
+  return `<div class="vt-bar">${s.levels.map(l=>`<i class="t-${s.tone(l)}" style="background:var(--tc)"></i>`).join('')}<em style="left:${(s.pos(v)*100).toFixed(1)}%"></em></div>`}
+function vtTile(key,b,prev){const s=VT.scale(key,b),v=VT.val(key,b),lv=v!=null&&s?s.lvl(v):null,tn=lv?s.tone(lv):null;
+  let dl='';if(prev){const pv=VT.val(key,prev);if(pv!=null&&v!=null){const df=v-pv,m=vtM(key),dir=VT.BETTER[key]||0;if(Math.abs(df)>=Math.pow(10,-m[3])/2){const good=dir?Math.sign(df)===dir:null;dl=`<span class="dl" style="color:${good==null?'var(--mut)':good?'var(--ok)':'var(--warn)'}">${df>0?'+':''}${vtF(df,m[3])}</span>`}}}
+  return `<button class="vt-m" data-vtm="${key}"><span class="n">${vtM(key)[1]}</span><span class="x"><b>${vtVal(key,b)}</b><span>${vtUnit(key)}</span>${dl}</span>${lv?`<span class="vt-chip t-${tn}">${VT.LV[lv]}</span>`:''}${vtBar(key,b)}</button>`}
+function vtEval(b,prev,pm,m){const L=[],p=b.p,lv=k=>VT.level(k,b);
+  const fb=VT.Bands.fat(p);if(b.fat!=null){const f=lv('fat');L.push(f==='HEALTHY'?`Yağ oranın %${vtF(b.fat,1)}, yaşına göre sağlıklı aralıkta (%${fb[0]}–${fb[1]}).`:f==='LOW'?`Yağ oranın %${vtF(b.fat,1)}, sağlıklı aralığın (%${fb[0]}–${fb[1]}) altında. Yeterli enerji almaya dikkat et.`:`Yağ oranın %${vtF(b.fat,1)}; sağlıklı üst sınır %${fb[1]}. Yaklaşık ${vtF(-VT.targets(b).fat,1)} kg yağ kaybı seni sağlıklı aralığa getirir.`)}
+  else L.push('Bu ölçümde empedans yok, yalnız kilo ve BMI hesaplandı. Vücut analizi için çıplak ayakla, kıpırdamadan bekle.');
+  const v=lv('visceral');if(v)L.push(v==='HEALTHY'?`İç yağ derecen ${vtF(b.visceral,1)}, sağlıklı (10 altı).`:`İç yağ derecen ${vtF(b.visceral,1)}; ${v==='OBESE'?'15 ve üstü harekete geçme işaretidir':'10–15 arası dikkat bölgesidir'}. Tempolu yürüyüş, daha az şeker ve iyi uyku en hızlı düşürür.`);
+  const mu=lv('muscleKg');if(mu)L.push(mu==='LOW'?`Kas kütlen ${vtF(b.muscleKg,1)} kg, boyuna göre olağanın altında. Haftada 2–3 kuvvet antrenmanı ve her öğünde protein öner.`:`Kas kütlen ${vtF(b.muscleKg,1)} kg, boyuna göre ${mu==='EXCELLENT'?'çok iyi':'yeterli'}. Kilo verirken bunu korumaya çalış.`);
+  const wa=lv('water');if(wa==='LOW')L.push(`Vücut suyun %${vtF(b.water,1)}, düşük çıktı. Yağ arttıkça su oranı düşer; günlük su hedefini (${fL(waterGoal())}) tutturmaya çalış.`);
+  const bm=lv('bmi');L.push(`BMI ${vtF(b.bmi,1)} (${VT.LV[bm]||'—'}). Boyuna göre ideal kilon ${vtF(b.ideal,1)} kg${Math.abs(b.w-b.ideal)>=1?`, arada ${vtF(Math.abs(b.w-b.ideal),1)} kg var`:''}.`);
+  if(b.mage!=null)L.push(`Metabolik yaşın ${b.mage}; gerçek yaşın ${p.age}. ${b.mage<p.age-2?'Güzel bir işaret.':b.mage>p.age+2?'Yağ oranı düştükçe bu da düşer.':'Yaşınla uyumlu.'}`);
+  if(prev&&pm){const days=Math.max(1,Math.round((m.t-pm.t)/864e5)),dw=b.w-prev.w;let s=`Son ölçümden (${days} gün önce) bu yana kilon ${dw>0?'+':''}${vtF(dw,1)} kg`;
+    if(b.fatKg!=null&&prev.fatKg!=null){const df=b.fatKg-prev.fatKg,dm=b.muscleKg-prev.muscleKg;s+=`, yağın ${df>0?'+':''}${vtF(df,1)} kg, kasın ${dm>0?'+':''}${vtF(dm,1)} kg değişti`}L.push(s+'.')}
+  if(S.targets)L.push(`VYORA günlük hedefin: ${fN(S.targets.kcal)} kcal, protein ${fN(S.targets.p)} g. Tartılınca kilo eğilimin güncellenir ve hedef gerekirse kendiliğinden ayarlanır.`);
+  return L}
+function vtTypeGrid(t){const C=[['HIDDEN_OBESE',1,1,2,1],['SLIGHTLY_OVERWEIGHT',3,1,1,1],['OBESE',4,1,1,1],['THIN',1,2,1,1],['HEALTHY',2,2,1,1],['MUSCULAR',3,2,1,1],['MUSCULAR_OBESE',4,2,1,2],['VERY_LEAN',1,3,1,1],['LEAN_MUSCULAR',2,3,1,1],['ATHLETE',3,3,1,1]];
+  return `<div class="vt-type">${C.map(([k,c,r,cs,rs])=>`<div class="${k===t?'on':''}" style="grid-column:${c}/span ${cs};grid-row:${r}/span ${rs}">${VTT[k][0]}</div>`).join('')}</div><div class="row xs mut" style="justify-content:space-between;margin-top:6px"><span>↑ Yağ</span><span>Boya göre kilo →</span></div>`}
+function vtTargets(b){const t=VT.targets(b),wl=VT.level('weight',b),rows=[['Kilo',wl==='HEALTHY'?0:t.weight],['Yağ',t.fat],['Kas',t.muscle]].filter(x=>x[1]!=null),mx=Math.max(1,...rows.map(x=>Math.abs(x[1])));
+  return `<div class="row" style="justify-content:space-between"><span class="sm mut">Boyuna göre ideal kilo</span><b style="font-size:20px">${vtF(b.ideal,1)} kg</b></div>`+rows.map(([n,v])=>`<div class="vt-tg"><span>${n}</span><div class="tb"><i style="width:${v?Math.max(3,Math.abs(v)/mx*100):0}%"></i></div><b>${v?(v>0?'+':'')+vtF(v,1)+' kg':`<span class="vt-chip t-good">Yerinde</span>`}</b></div>`).join('')}
+function vtChart(){const L=vtList().slice().sort((a,b)=>a.t-b.t),from=VTS.rng?Date.now()-VTS.rng*864e5:0,pts=L.filter(m=>m.t>=from);
+  if(pts.length<2)return `<div class="empty">${ic('chart','s')} Grafik için bu aralıkta en az 2 ölçüm gerekiyor.</div>`;
+  const W=320,H=140,l=30,r=30,T=10,B=18,ws=pts.map(m=>m.w),fs=pts.map(m=>vtBody(m).fat);const t0=pts[0].t,t1=pts[pts.length-1].t;
+  let wmn=Math.min(...ws),wmx=Math.max(...ws);if(wmx-wmn<2){wmn-=1;wmx+=1}const fv=fs.filter(x=>x!=null);let fmn=fv.length?Math.min(...fv):0,fmx=fv.length?Math.max(...fv):1;if(fmx-fmn<2){fmn-=1;fmx+=1}
+  const X=t=>l+(W-l-r)*(t1===t0?.5:(t-t0)/(t1-t0)),Y=(v,a,b2)=>T+(H-T-B)*(1-(v-a)/(b2-a));
+  let s=`<svg viewBox="0 0 ${W} ${H}">`;for(let i=0;i<=3;i++){const y=T+(H-T-B)*i/3;s+=`<line x1="${l}" x2="${W-r}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-dasharray="2 3"/><text x="${l-4}" y="${y+3}" text-anchor="end">${vtF(wmx-(wmx-wmn)*i/3,1)}</text>${fv.length?`<text x="${W-r+4}" y="${y+3}">%${vtF(fmx-(fmx-fmn)*i/3,0)}</text>`:''}`}
+  s+=`<polyline fill="none" stroke="var(--pri)" stroke-width="2.4" stroke-linejoin="round" points="${pts.map(m=>X(m.t).toFixed(1)+','+Y(m.w,wmn,wmx).toFixed(1)).join(' ')}"/>`;
+  const fp=pts.map((m,i)=>fs[i]==null?null:X(m.t).toFixed(1)+','+Y(fs[i],fmn,fmx).toFixed(1)).filter(Boolean);if(fp.length>1)s+=`<polyline fill="none" stroke="var(--acc)" stroke-width="2" stroke-dasharray="5 3" points="${fp.join(' ')}"/>`;
+  pts.forEach(m=>{s+=`<circle cx="${X(m.t).toFixed(1)}" cy="${Y(m.w,wmn,wmx).toFixed(1)}" r="3" fill="var(--pri)"/>`});
+  const d0=new Date(t0),d1=new Date(t1);s+=`<text x="${l}" y="${H-4}">${d0.getDate()} ${AY[d0.getMonth()]}</text><text x="${W-r}" y="${H-4}" text-anchor="end">${d1.getDate()} ${AY[d1.getMonth()]}</text></svg>`;
+  return `<div class="vt-chart">${s}</div><div class="row xs" style="gap:14px;margin-top:4px"><span style="color:var(--pri)">● Kilo (kg)</span>${fv.length?'<span style="color:var(--acc)">● Yağ (%)</span>':''}</div>`}
+function vtAiHtml(t){return String(t||'').split(/\n/).reduce((a,l)=>{l=l.trim();if(!l)return a;if(l.startsWith('## '))return a+`<h4>${esc(l.slice(3))}</h4>`;if(/^[-•] /.test(l))return a+`<ul><li>${esc(l.slice(2))}</li></ul>`;return a+`<p>${esc(l.replace(/\*\*/g,''))}</p>`},'').replace(/<\/ul><ul>/g,'')}
+function renderTarti(){const el=$('#v-tarti');if(!el)return;const L=vtList().slice().sort((a,b)=>a.t-b.t);
+  const m=L.find(x=>x.id===VTS.sel)||L[L.length-1],i=m?L.indexOf(m):-1,pm=i>0?L[i-1]:null,b=m?vtBody(m):null,prev=pm?vtBody(pm):null;
+  let h=`<div class="vt-h"><button class="nb" id="vtBack" aria-label="Geri">${ic('chevL')}</button><h2 class="grow">Vücut Analizi</h2>${m?`<button class="nb" id="vtShare" aria-label="Paylaş">${ic('share')}</button>`:''}<button class="nb" id="vtSet" aria-label="Tartı ayarları">${ic('gear')}</button></div>
+   <div class="an-card" id="vtPanel"></div>`;
+  if(!m){h+=`<div class="an-card"><h3>${ic('scale')}Henüz ölçüm yok</h3><div class="sm mut">Bluetooth vücut analiz tartına çıplak ayakla çık, “Tartıl”a dokun. Kilon, yağ, kas, su, iç yağ ve diğer değerler burada görünür; kilon günlük kaydına da geçer.</div><div class="row" style="margin-top:10px"><button class="btn line grow" id="vtImp">${ic('upload','s')}Vyra yedeğini içe aktar</button></div></div>`;el.innerHTML=h;vtPanel();vtBind();return}
+  const ty=VT.bodyType(b);
+  h+=`<div class="an-card"><h3>${ic('scale')}Ölçüm<small>${vtWhen(m.t)}</small></h3>
+   <div class="vt-grid">${(b.analyzed?['weight','fat','muscleKg','water','visceral','bmr','bmi','fatKg','leanKg','skel','skelKg','muscle','protein','bone','mage','obesity','waterKg']:['weight','bmi','bmr','obesity']).map(k=>vtTile(k,b,prev)).join('')}</div>
+   <div class="xs mut" style="margin-top:8px">Değerler ev tartısı tahminidir; tıbbi ölçüm değildir. Bir değere dokun, ne anlama geldiğini gör.</div></div>`;
+  if(ty)h+=`<div class="an-card"><h3>${ic('target')}Vücut tipin<small>${VTT[ty][0]}</small></h3><div class="sm">${VTT[ty][1]}</div>${vtTypeGrid(ty)}</div>`;
+  h+=vtPlanCard(m,b);
+  h+=`<div class="an-card"><h3>${ic('target')}İdeale uzaklığın</h3>${vtTargets(b)}</div>`;
+  h+=`<div class="an-card vt-ev"><h3>${ic('list')}Değerlendirme</h3><ul style="margin:0;padding-left:18px">${vtEval(b,prev,pm,m).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  h+=`<div class="an-card vt-ai"><h3>${ic('sparkle')}Yapay zekâ yorumu</h3>${m.ai?vtAiHtml(m.ai)+`<div class="xs mut" style="margin-top:6px">Yapay zekâ yazdı, hata yapabilir. Doktorun yerini tutmaz.</div>`:`<div class="sm mut">Bu ölçüm için bölüm bölüm ayrıntılı yorum. VYORA’daki yapay zekâ anahtarın kullanılır; adın gönderilmez.</div>`}
+   <div class="row" style="margin-top:10px"><button class="btn ${m.ai?'line':''} grow" id="vtAi" ${VTS.ai?'disabled':''}>${ic('sparkle','s')}${VTS.ai?'Yazıyor…':m.ai?'Yeniden yorumla':'Yorum al'}</button></div></div>`;
+  h+=`<div class="an-card"><h3>${ic('chart')}Geçmiş</h3><div class="seg" id="vtRng">${[[30,'30 gün'],[90,'3 ay'],[365,'1 yıl'],[0,'Tümü']].map(([n,t])=>`<button data-n="${n}" class="${VTS.rng===n?'on':''}">${t}</button>`).join('')}</div>${vtChart()}
+   <div style="margin-top:8px">${L.slice().reverse().slice(0,60).map(x=>{const bb=vtBody(x);return `<div class="vt-hi ${x===m?'on':''}"><button class="grow" data-vtsel="${x.id}" style="text-align:left;background:none;border:0;color:var(--ink);font:inherit;padding:0"><b>${vtF(x.w,2)} kg</b>${bb.fat!=null?` · %${vtF(bb.fat,1)} yağ`:''}<small>${vtWhen(x.t)}${x.src==='vyra'?' · Vyra':''}</small></button><button class="ib" data-vtdel="${x.id}" aria-label="Sil">${ic('trash')}</button></div>`}).join('')}</div></div>`;
+  el.innerHTML=h;vtPanel();vtBind()}
+function vtBind(){const q=s=>$(s);q('#vtBack').onclick=()=>{if(VTS.on)vtStop();showTab('ana')};const sh=q('#vtShare');if(sh)sh.onclick=vtShare;q('#vtSet').onclick=vtSettings;
+  const im=q('#vtImp');if(im)im.onclick=vtImport;const pg2=q('#vtPlanGo');if(pg2)pg2.onclick=()=>showTab('bugun');const ai=q('#vtAi');if(ai)ai.onclick=vtAsk;
+  $$('#vtRng [data-n]').forEach(b=>b.onclick=()=>{VTS.rng=+b.dataset.n;renderTarti()});
+  $$('[data-vtsel]').forEach(b=>b.onclick=()=>{VTS.sel=+b.dataset.vtsel;renderTarti();window.scrollTo({top:0,behavior:'smooth'})});
+  $$('[data-vtdel]').forEach(b=>b.onclick=()=>{const id=+b.dataset.vtdel;const x=vtList().find(m=>m.id===id);if(!x)return;
+    openSheet(`<div class="sh-h"><h2>Ölçümü sil</h2><button class="x" onclick="closeSheet()" aria-label="Kapat">×</button></div><div class="sm">${vtWhen(x.t)} tarihli ${vtF(x.w,2)} kg ölçüm silinsin mi? Günlük kayıttaki kilo değişmez.</div><div class="row" style="margin-top:12px"><button class="btn line grow" onclick="closeSheet()">Vazgeç</button><button class="btn grow" id="vtDelGo" style="background:var(--bad)">Sil</button></div>`);
+    $('#vtDelGo').onclick=()=>{S.body=vtList().filter(m=>m.id!==id);if(VTS.sel===id)VTS.sel=null;save();closeSheet();renderTarti()}});
+  $$('[data-vtm]').forEach(b=>b.onclick=()=>{const k=b.dataset.vtm,L=vtList(),m=L.find(x=>x.id===VTS.sel)||L.slice().sort((a,c)=>a.t-c.t).pop();if(!m)return;const bb=vtBody(m),s=VT.scale(k,bb),hr=s?s.healthy:null,n=VTN[k]||['',''];
+    openSheet(`<div class="sh-h"><h2>${vtM(k)[1]}</h2><button class="x" onclick="closeSheet()" aria-label="Kapat">×</button></div>
+     <div class="row" style="align-items:baseline;gap:6px"><b style="font-size:32px">${vtVal(k,bb)}</b><span class="mut">${vtUnit(k)}</span>${VT.level(k,bb)?`<span class="vt-chip t-${vtTone(k,bb)}" style="margin-left:auto">${VT.LV[VT.level(k,bb)]}</span>`:''}</div>${vtBar(k,bb)}
+     ${hr&&(hr[0]!=null||hr[1]!=null)?`<div class="sm mut" style="margin-top:8px">Sağlıklı aralık: ${hr[0]!=null&&hr[1]!=null?vtF(hr[0],1)+' – '+vtF(hr[1],1):hr[0]!=null?vtF(hr[0],1)+' ve üstü':vtF(hr[1],1)+' altı'} ${vtUnit(k)}</div>`:''}
+     <div class="sm" style="margin-top:10px">${n[0]}</div><div class="note">${ic('sparkle','s')} ${n[1]}</div>`)})}
+/* ---------- yapay zekâ yorumu (VYORA'nın kendi anahtarı) ---------- */
+async function vtAsk(){const L=vtList().slice().sort((a,b)=>a.t-b.t),m=L.find(x=>x.id===VTS.sel)||L[L.length-1];if(!m)return;const i=L.indexOf(m),pm=i>0?L[i-1]:null,b=vtBody(m),prev=pm?vtBody(pm):null,p=b.p;
+  const lines=VT.M.map(x=>{const v=VT.val(x[0],b);if(v==null)return null;const s=VT.scale(x[0],b),lv=s?s.lvl(v):null,hr=s?s.healthy:null;let t=`${x[1]}: ${vtF(v,x[3])} ${x[2]}`;if(lv)t+=` (${VT.LV[lv]})`;
+    if(hr&&(hr[0]!=null||hr[1]!=null))t+=`, sağlıklı aralık ${hr[0]!=null?vtF(hr[0],1):''}–${hr[1]!=null?vtF(hr[1],1):''}`;const pv=prev?VT.val(x[0],prev):null;if(pv!=null)t+=`, değişim ${v-pv>0?'+':''}${vtF(v-pv,x[3])}`;return t}).filter(Boolean);
+  const T=S.targets,P=S.profile||{};const ty=VT.bodyType(b);
+  const facts=`Yaş ${p.age}, ${p.male?'erkek':'kadın'}, boy ${p.h} cm${P.hedef?`, hedef kilo ${P.hedef} kg`:''}.\n${lines.join('\n')}\n${ty?'Vücut tipi: '+VTT[ty][0]+'\n':''}${pm?`Değişimler ${Math.max(1,Math.round((m.t-pm.t)/864e5))} günlük.\n`:''}${T?`Günlük plan (VYORA uygulaması hesapladı): kalori hedefi ${T.kcal} kcal, protein ${T.p} g, karbonhidrat ${T.c} g, yağ ${T.f} g, su ${waterGoal()} ml, tahmini günlük enerji harcaması ${T.tdee} kcal, haftalık hedef ${T.rate} kg.`:''}`;
+  const ins=`Deneyimli bir vücut kompozisyonu koçusun; bir ev tartısının tek ölçümünü yorumluyorsun. Değerler tahmindir. Türkçe, samimi "sen" diliyle, 450-650 kelime, sıcak, net ve bu kişiye özel yaz. `+
+   `Tam olarak şu bölümleri bu sırayla kullan, her biri '## ' ile başlayan bir satırla: Özet | Kilo ve yağ | İç yağ | Kas, protein ve kemik | Vücut suyu | Neler değişti | Günlük kalori ve beslenme | Hareket | Önündeki dört hafta. `+
+   `Özet en önemli bulguyu bir iki cümleyle verir. Önceki ölçüm yoksa "Neler değişti" bölümünü atla. Diğer bölümlerde değerin bu kişi için anlamını, sağlıklı aralığa uzaklığını, değerlerin birbiriyle ilişkisini ve ne yapması gerektiğini anlat. `+
+   `Kalori bölümünde günlük plandaki kalori, protein, karbonhidrat, yağ ve suyu aynen ver, hedefin günlük harcamadan nasıl çıktığını anlat ve buna yakın bir günlük sıradan Türk ev yemeği örneği ver. Hareket bölümünde kiloya ve yaşa uygun gün, dakika ve egzersizli haftalık plan ver. `+
+   `Son bölümde ölçülebilir üç adım ver. Vücut için yalnız verilen sayıları kullan, ölçüm uydurma. '## ' başlıkları dışında düz cümle yaz; '- ' ile başlayan kısa listeler olabilir. Tablo ve kalın yazı yok. Teşhis koyma, ilaç adı verme. Bir değer sağlıklı aralığın çok dışındaysa tek cümleyle doktora görünmeyi öner.`;
+  VTS.ai=true;renderTarti();
+  try{const r=await aiRun('tarti',{prompt:ins+'\n\nKişinin verileri:\n'+facts,maxTok:4096,temp:0.6,timeout:90000});m.ai=String(r.text||'').trim();save();toast('Yorum hazır')}
+  catch(e){toast(e.kind==='nokey'?'Yapay zekâ anahtarı yok. Profil → Yapay zekâ yönetimi’nden ekle.':(e.user?e.message:'Yorum alınamadı. Biraz sonra tekrar dene.'),5000)}
+  VTS.ai=false;if(TAB==='tarti')renderTarti()}
+AITASK.tarti='vücut analizi yorumu';
+/* ---------- ayarlar, eşitleme, Vyra'dan aktarma ---------- */
+function vtSettings(){const sc=S.scale||{};const L=vtList(),last=L.slice().sort((a,b)=>a.t-b.t).pop();
+  openSheet(`<div class="sh-h"><h2>${ic('scale')} Tartı ayarları</h2><button class="x" onclick="closeSheet()" aria-label="Kapat">×</button></div>
+   <div class="item"><div class="row"><span class="grow"><b>${esc(sc.name||'Tartı eşleşmedi')}</b><small class="xs mut" style="display:block">${sc.addr?esc((VT.FMT[sc.fmt]||[''])[0]+' · '+sc.addr):'İlk tartılışta tartın kendiliğinden tanınır.'}</small></span>${sc.addr?`<button class="btn line sm" id="vtForget">Unut</button>`:''}</div></div>
+   <label class="f">Başka cihazla eşitle (yağ oranı)</label><div class="sm mut">Son ölçümde başka bir cihazın (ör. eski tartı uygulaman) gösterdiği yağ oranını yaz; sonraki bütün hesaplar ona göre kaydırılır.</div>
+   <div class="row" style="margin-top:6px"><input type="number" id="vtOffIn" step="0.1" inputmode="decimal" placeholder="ör. 32,5"><button class="btn sm" id="vtOffGo">Eşitle</button></div>
+   <div class="xs mut" style="margin-top:4px">Şu anki kaydırma: ${(sc.off||0)>0?'+':''}${vtF(sc.off||0,1)} puan${sc.off?` · <a href="#" id="vtOffClr">sıfırla</a>`:''}</div>
+   <label class="f">Eski Vyra ölçümleri</label><button class="btn line" id="vtImp2" style="width:100%">${ic('upload','s')}Vyra yedeğini içe aktar (.json)</button>
+   <div class="xs mut" style="margin-top:6px">Vyra → Ayarlar → Yedekle ile aldığın dosyayı seç. Ölçümler buraya eklenir; o gün kilo kaydın yoksa günlük kayda da geçer.</div>`);
+  const f=$('#vtForget');if(f)f.onclick=()=>{S.scale=Object.assign({},S.scale,{addr:null,name:null,fmt:null});save();closeSheet();toast('Tartı unutuldu; sonraki tartılışta yeniden tanınır')};
+  $('#vtOffGo').onclick=()=>{const v=parseFloat(String($('#vtOffIn').value).replace(',','.'));if(!last||!isFinite(v)){toast('Önce bir vücut analizi ölçümü ve yağ oranı gerekli');return}
+    const o=VT.offsetFor(Object.assign(vtPerson(),{off:0}),last.w,last.z,last.sb,v);if(o==null){toast('Bu ölçümle eşitlenemedi (empedans yok ya da fark çok büyük)');return}
+    S.scale=Object.assign({},S.scale||{},{off:Math.round(o*100)/100});save();closeSheet();toast('Eşitlendi');renderTarti()};
+  const c=$('#vtOffClr');if(c)c.onclick=e=>{e.preventDefault();S.scale.off=0;save();closeSheet();renderTarti()};
+  $('#vtImp2').onclick=vtImport}
+function vtImport(){const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.style.display='none';document.body.appendChild(inp);
+  inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;const rd=new FileReader();rd.onload=()=>{let o;try{o=JSON.parse(rd.result)}catch(e){toast('Dosya okunamadı');return}
+    if(!o||o.app!=='kefe'||!Array.isArray(o.measurements)){toast('Bu bir Vyra yedeği değil');return}
+    const ps=(o.profiles||[]);if(ps.length>1){openSheet(`<div class="sh-h"><h2>Kimin ölçümleri?</h2><button class="x" onclick="closeSheet()" aria-label="Kapat">×</button></div>${ps.map(p=>`<button class="btn line" style="width:100%;margin-bottom:8px" data-vtp="${p.id}">${esc(p.name||'Profil')} · ${p.height} cm</button>`).join('')}`);
+      $$('[data-vtp]').forEach(b=>b.onclick=()=>{closeSheet();vtImportDo(o,+b.dataset.vtp)})}else vtImportDo(o,ps[0]?ps[0].id:null)};rd.readAsText(f)};inp.click()}
+function vtImportDo(o,pid){const L=vtList(),have=new Set(L.map(m=>m.t));let n=0,dn=0;const pr=(o.profiles||[]).find(p=>p.id===pid);
+  o.measurements.filter(m=>pid==null||m.profile===pid).forEach(m=>{if(!m.time||!m.weight||have.has(m.time))return;const s=m.sent;
+    L.push({id:m.time,t:m.time,w:m.weight,z:m.impedance!=null?m.impedance:null,sb:s&&s.fat!=null?{fat:s.fat,water:s.water??null,muscle:s.muscle??null,visceral:s.visceral??null,bmr:s.bmr??null,bone:s.bone??null}:null,fmt:m.scale||'',src:'vyra'});n++;
+    const k=dk(new Date(m.time)),d=getDay(k);if(!d.weight){d.weight=r1(m.weight);dn++}});
+  if(pr&&pr.offset&&!(S.scale&&S.scale.off))S.scale=Object.assign({},S.scale||{},{off:pr.offset});
+  const sc=(o.scales||[])[0];if(sc&&!(S.scale&&S.scale.addr))S.scale=Object.assign({},S.scale||{},{addr:sc.address,name:sc.name,fmt:sc.format||null});
+  save();try{autoAdjustForWeight()}catch(e){}
+  try{const lm=L.slice().sort((a,b)=>b.t-a.t)[0];if(lm&&n&&Date.now()-lm.t<45*864e5)vtApplyPlan(lm,vtBody(lm))}catch(e){}closeSheet();toast(n?`${n} ölçüm aktarıldı${dn?`, ${dn} güne kilo yazıldı`:''}`:'Yeni ölçüm bulunamadı',4500);renderTarti()}
+/* ---------- paylaşım kartı ---------- */
+const VTSH={fmt:'png',cv:null};
+function vtCanvas(m){const b=vtBody(m),W=1080,H=b.analyzed?1500:900,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+  const cs=getComputedStyle(document.body),col=n=>cs.getPropertyValue(n).trim()||'#888';const bg=col('--bg'),card=col('--card'),ink=col('--ink'),mut=col('--mut'),pri=col('--pri'),line=col('--line');
+  const tc={low:'#FFC83D',good:col('--ok'),great:'#4FC3F7',warn:col('--warn'),bad:col('--bad')};
+  c.fillStyle=bg;c.fillRect(0,0,W,H);const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
+  c.fillStyle=pri;c.font='800 54px system-ui,sans-serif';c.fillText('VYORA AI',70,120);c.fillStyle=mut;c.font='500 34px system-ui,sans-serif';c.fillText('Vücut Analizi · '+vtWhen(m.t),70,172);
+  rr(70,215,W-140,250,36);c.fillStyle=card;c.fill();c.strokeStyle=line;c.lineWidth=2;c.stroke();
+  c.fillStyle=ink;c.font='800 120px system-ui,sans-serif';const wt=vtF(m.w,2);c.fillText(wt,110,385);const ww=c.measureText(wt).width;c.fillStyle=mut;c.font='600 44px system-ui,sans-serif';c.fillText('kg',120+ww,385);
+  const ty=VT.bodyType(b);if(ty){c.textAlign='right';c.fillStyle=pri;c.font='800 46px system-ui,sans-serif';c.fillText(VTT[ty][0],W-110,330);c.fillStyle=mut;c.font='500 32px system-ui,sans-serif';c.fillText('vücut tipi',W-110,378);c.textAlign='left'}
+  const keys=b.analyzed?['fat','muscleKg','water','visceral','bmr','bmi','fatKg','skel','protein','bone','mage','obesity']:['bmi','bmr','obesity'];
+  const cw=(W-140-30)/2,chh=150;keys.forEach((k,i)=>{const x=70+(i%2)*(cw+30),y=500+Math.floor(i/2)*(chh+20);rr(x,y,cw,chh,28);c.fillStyle=card;c.fill();c.strokeStyle=line;c.stroke();
+    c.fillStyle=mut;c.font='500 30px system-ui,sans-serif';c.fillText(vtM(k)[1],x+28,y+46);c.fillStyle=ink;c.font='800 54px system-ui,sans-serif';const v=vtVal(k,b);c.fillText(v,x+28,y+110);const vw=c.measureText(v).width;c.fillStyle=mut;c.font='500 28px system-ui,sans-serif';c.fillText(vtUnit(k),x+36+vw,y+110);
+    const l=VT.level(k,b);if(l){const t=vtTone(k,b);c.font='700 26px system-ui,sans-serif';const lw=c.measureText(VT.LV[l]).width+32;rr(x+cw-lw-24,y+76,lw,44,22);c.fillStyle=tc[t]+'33';c.fill();c.fillStyle=tc[t];c.fillText(VT.LV[l],x+cw-lw-8,y+107)}});
+  c.fillStyle=mut;c.font='500 26px system-ui,sans-serif';c.fillText('Ev tartısı tahminidir; tıbbi ölçüm değildir.',70,H-60);c.textAlign='right';c.fillText('Designed ByNoKTa',W-70,H-60);c.textAlign='left';return cv}
+function vtShare(){const L=vtList(),m=L.find(x=>x.id===VTS.sel)||L.slice().sort((a,b)=>a.t-b.t).pop();if(!m)return;
+  openSheet(`<div class="sh-h"><h2>${ic('share')} Ölçümü paylaş</h2><button class="x" onclick="closeSheet()" aria-label="Kapat">×</button></div>
+   <label class="f">Biçim</label><div class="seg" id="vtsFmt"><button data-f="png" class="${VTSH.fmt==='png'?'on':''}">Görsel (PNG)</button><button data-f="pdf" class="${VTSH.fmt==='pdf'?'on':''}">PDF</button></div>
+   <div id="vtsPrev" style="max-height:48vh;overflow:auto;border-radius:14px;border:1px solid var(--line);margin-top:10px"></div>
+   <div class="row" style="margin-top:10px"><button class="btn line grow" id="vtsSave">${ic('save')}Kaydet</button><button class="btn grow" id="vtsGo">${ic('share')}Paylaş</button></div>`);
+  const cv=vtCanvas(m);VTSH.cv=cv;const im=new Image();im.src=cv.toDataURL('image/png');im.style.width='100%';im.style.display='block';im.alt='Vücut analizi kartı';$('#vtsPrev').appendChild(im);
+  $$('#vtsFmt [data-f]').forEach(b=>b.onclick=()=>{VTSH.fmt=b.dataset.f;$$('#vtsFmt button').forEach(x=>x.classList.toggle('on',x===b))});
+  const go=share=>{const pdf=VTSH.fmt==='pdf',name=`VYORA-AI-vucut-analizi-${dk(new Date(m.t))}.${pdf?'pdf':'png'}`;
+    const bytes=pdf?canvasToPdf(cv):(()=>{const bin=atob(cv.toDataURL('image/png').split(',')[1]);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a})();
+    shareBytes(share,bytes,name,pdf?'application/pdf':'image/png','VYORA AI vücut analizi')};
+  $('#vtsGo').onclick=()=>go(true);$('#vtsSave').onclick=()=>go(false)}
+/* ---------- Ana Sayfa kartı ve sekme ---------- */
+function anaTarti(){const v=$('#v-ana');if(!v||!S.targets)return;let c=$('#ana-tarti');if(!c){c=document.createElement('div');c.id='ana-tarti';c.className='an-card'}
+  const tl=v.querySelector('.an-tiles');if(tl){if(tl.nextSibling!==c)tl.after(c)}else if(c.parentNode!==v)v.appendChild(c);
+  const L=vtList().slice().sort((a,b)=>a.t-b.t),m=L[L.length-1],b=m?vtBody(m):null,ty=b?VT.bodyType(b):null;
+  c.innerHTML=`<button class="vt-home" id="anaVt"><span class="ic2">${ic('scale')}</span><span class="grow"><b>Vücut Analizi</b><small>${m?`${vtF(m.w,2)} kg${b.fat!=null?' · %'+vtF(b.fat,1)+' yağ':''}${ty?' · '+VTT[ty][0]:''} · ${vtWhen(m.t)}`:'Bluetooth tartınla yağ, kas, su ve daha fazlası'}</small></span>${ic('chevR','s')}</button>`;
+  $('#anaVt').onclick=()=>showTab('tarti')}
+{const _r=renderAna;renderAna=function(){_r.apply(this,arguments);try{anaTarti()}catch(e){}}}
+{const _r=render;render=function(){if(TAB==='tarti'){$('#dlabel').textContent=dLabel(CUR);renderTarti();return}_r.apply(this,arguments)}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&VTS.on)vtStop('Uygulamadan çıkınca tartı durdu. Tekrar “Tartıl”a dokun.')});
+
 /* ===================== v5.22 — KENDİNİ GÜNCELLEME (Son Siper yöntemi) =====================
    Java Updater açılışta siteden version.json'a bakar, yalnız değişen dosyaları indirir; sayfa adresi
    (https://vitalai.local/) değişmediği için kayıtlar, Google girişi ve tema aynen kalır. */
 CHANGELOG.unshift(['5.22','23.12.2026','Uygulama artık kendini güncelliyor: açılışta yeni sürüm var mı bakar, yalnız değişen dosyaları indirir, internetsiz de açılır; yeni sürüm sorun çıkarırsa önceki sürüme döner. Ayarlar → Uygulama güncellemesi kartında sürüm numarası ve “Güncellemeyi denetle” düğmesi var. Kayıtların, Google girişin ve temaların korunur. Designed ByNoKTa imzası eklendi.']);
 CHANGELOG.unshift(['5.23','23.12.2026','Ana Sayfa’nın en üstüne güncelleme menüsü geldi: sürüm numarasını gösterir, “Güncellemeyi denetle” ile istediğin an elle güncelleyebilirsin. Yeni sürüm indirilince açılışta “Şimdi güncelle / Sonra” penceresi çıkar; güncellemeden sonra yenilikler bir kez gösterilir.']);
+CHANGELOG.unshift(['5.24','25.12.2026','Vücut Analizi geldi: Bluetooth vücut analiz tartına VYORA kendisi bağlanır (OKOK, Chipsea, Xiaomi). Yağ, kas, su, iç yağ, kemik, protein, bazal metabolizma, metabolik yaş, vücut tipi, ideale uzaklık, değerlendirme, geçmiş grafiği ve paylaşım kartı. Tartılınca kilon ve yağ oranın günlük kayda geçer; günlük planın tartının verisiyle yeniden hesaplanır: ölçülen bazal metabolizma enerji ihtiyacını, yağsız kütle protein hedefini belirler. Yapay zekâ yorumu VYORA’daki anahtarınla çalışır. Eski Vyra yedeğini içe aktarabilirsin.']);
 const UPD={st:'',cls:'',ready:null,busy:false};
 const updNat=()=>window.VitalNative&&VitalNative.appVersion;
 const updVer=()=>{try{return updNat()?VitalNative.appVersion()||APP_VER:APP_VER}catch(e){return APP_VER}};
