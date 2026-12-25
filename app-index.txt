@@ -2958,8 +2958,8 @@ function dayReport(k){
 function renderRapor(el){el=el||$('#c-rapor');if(!el||!S.targets||!S.profile)return;
   const eve=new Date().getHours()>=20&&S.settings.remEve&&CUR===today();
   const L=dayReport(CUR);
-  el.innerHTML=`<details ${S._repOpen?'open':''} id="rpd"><summary><h3 style="margin:0">${ic('moon')}Gün sonu değerlendirmesi <small>${eve?'hazır':'aç / kapat'}</small></h3></summary><ul class="rep" style="margin-top:10px">${L.map(([q,a])=>`<li><b>${q}</b><br><span class="sm">${a}</span></li>`).join('')}</ul></details>`;
-  el.querySelector('#rpd').ontoggle=e=>{S._repOpen=e.target.open};
+  el.innerHTML=`<details ${window.REP_OPEN?'open':''} id="rpd"><summary><h3 style="margin:0">${ic('moon')}Gün sonu değerlendirmesi <small>${eve?'hazır':'aç / kapat'}</small></h3></summary><ul class="rep" style="margin-top:10px">${L.map(([q,a])=>`<li><b>${q}</b><br><span class="sm">${a}</span></li>`).join('')}</ul></details>`;
+  el.querySelector('#rpd').ontoggle=e=>{window.REP_OPEN=e.target.open;delete S._repOpen};
 }
 
 /* ============ ONAY / DÜZENLEME PANELİ ============ */
@@ -9305,7 +9305,7 @@ CHANGELOG.unshift(['5.28','25.12.2026','Bugünkü Özet’te artık son vücut a
 CHANGELOG.unshift(['5.29','25.12.2026','Düzeltme: açılışta Tartı kutucuğu “Tartıl” yazıyor, Bugünkü Özet’te vücut figürü çıkmıyordu; artık son ölçümün hemen görünüyor.']);
 CHANGELOG.unshift(['5.30','26.12.2026','Düzen yenilendi: Ana Sayfa’da kalori halkasının altında protein, karbonhidrat ve yağ; Gün sonu değerlendirmesi Ana Sayfa’nın en altında (kapalı gelir). Kayıtlar’da “Öğününü tara” en üstte ve yeni tasarımda; Hareket ve tartı ile Kardiyo kartları kaldırıldı (kendi menüleri var, elle kilo girişi Tartı ekranında); Vitamin ve takviyeler kapalı gelir. Yapay Zekâda Kart Oluştur, Besin Kart Kütüphanesi’nin hemen üstüne taşındı.']);
 CHANGELOG.unshift(['5.31','26.12.2026','Kayıtlar\'da "Öğününü tara" kartının hemen altına "Besin kartından ekle" bölümü eklendi: hazır besin kartların yan yana kayar, birine dokununca gramını seçip öğününe eklersin. Kartın yoksa buradan yeni kart okutabilirsin.']);
-CHANGELOG.unshift(['5.31','26.12.2026','Ana Sayfa: Su çubuğu kalori halkasının altına, protein/karbonhidrat/yağ kutusu sağ sütunun en üstüne geçti. Güncelleme menüsü Ana Sayfa\'nın en altına taşındı (yeni sürüm gelince açılışta yine uyarı çıkar).']);
+CHANGELOG.unshift(['5.31','26.12.2026','Ana Sayfa: Su çubuğu kalori halkasının altına, protein/karbonhidrat/yağ kutusu sağ sütunun en üstüne geçti. Gün sonu değerlendirmesi her açılışta kapalı gelir. Güncelleme menüsü Ana Sayfa\'nın en altına taşındı (yeni sürüm gelince açılışta yine uyarı çıkar).']);
 const UPD={st:'',cls:'',ready:null,busy:false};
 const updNat=()=>window.VitalNative&&VitalNative.appVersion;
 const updVer=()=>{try{return updNat()?VitalNative.appVersion()||APP_VER:APP_VER}catch(e){return APP_VER}};
