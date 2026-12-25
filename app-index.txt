@@ -1054,7 +1054,7 @@ body.t-kardiyo .fab svg.i{display:none}body.t-kardiyo .fab::after{content:"";wid
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
-const APP_VER='5.24';
+const APP_VER='5.25';
 const CHANGELOG=[
  ['4.3','03.12.2026','Kardiyo artık alt menüde Analiz’in yanında ayrı bir sekme (menü 6 sekme; “Günlük Kayıtlar” → “Kayıtlar”). Sekmede: Bugün (aktif dakika halkası, kalori, adım-mesafe, ortalama nabız, uyarlanan öneri ve Başla), hızlı başlat (yürüyüş, tempolu, koşu, bisiklet, diğer), Bu hafta (günlük sütunlar, haftalık hedef, haftalık seri), Programım (seans takvimi), Geçmiş (türe göre süzme, nabız bölgesi şeridi, tüm geçmiş), İstatistik (4 hafta / 3 ay / 1 yıl; türlere göre dağılım, nabız bölgeleri), Kondisyon (dinlenme nabzı grafiği, aynı tempoda nabız, toparlanma), Rekorlar ve rozetler, Ayarlar (haftalık hedefi kendin seçebilirsin). Antrenman detayında nabız ve tempo grafiği ile önceki benzer antrenmanla karşılaştırma. Üst üste 4 gün antrenmanda ya da iki yoğun günden sonra dinlenme önerisi. Antrenman sürerken menüdeki Kardiyo simgesinde yeşil nokta.'],
  ['4.2','03.12.2026','Büyük güncelleme. Hatalar: yemek detayında gram artık rahatça düzeltiliyor (kutu boşalabilir, sayfa başa kaymaz; −10/+10/½/2× düğmeleri); şekerleme toplam uykuya ekleniyor (gece + şekerleme ayrı gösterilir); barkodsuz okunan içecek etiketleri (Beypazarı gibi) artık kaydediliyor, “324,873 mg/l”, “3.129,818”, “20 cl” gibi yazımlar doğru okunuyor, İçecek ekranında Barkod okut / Etiketten oku düğmeleri, özel içeceğe mineral alanları, hazır Beypazarı Maden Suyu. Yeni: Ana Sayfa’da Yaşam Koçun kartı (sabah brifingi, akşam özeti, hazır sorular) ve Alınan · Yakılan · Net satırı; protein, karbonhidrat, yağ ve kaloriye dokununca nereden geldiği; adımdan mesafe ve aktif kalori; Kardiyo bölümü (canlı antrenman, adım temposundan yoğunluk, sesli ve titreşimli yönlendirme, 3 hazır program, uyku ve yüke göre uyarlanan günlük öneri, elle ekleme, haftalık 150 dk, kişisel rekorlar, çift sayım koruması, güvenlik soruları); akıllı saatten canlı nabız (Huawei Watch GT 3 nabız yayını): nabız bölgeleri, bölge uyarısı, dinlenme nabzı ölçümü, nabza göre kalori; Analiz’de enerji dengesi grafiği; 12 yeni rozet ve ilerleme çubukları; her gün otomatik yedek (Belgeler/VYORA/Yedek), geri yükleme ve paylaşma; yapay zekâ koçu tuvalet hariç tüm verileri görür (Profil’den seçilebilir), sohbette anlattığını onayınla kaydeder, kardiyo planı ve antrenman yorumu yapar.'],
@@ -4583,7 +4583,7 @@ function renderAna(){const el=$('#v-ana');if(!el)return;if(!S.targets){el.innerH
     ${ws&&WCA&&k===today()?anaBar('wc','wc','var(--stp)','Tuvalet','süre işliyor',null,0,`<em data-wclive>${fmtClock(wcElapsed())}</em>`):ws?anaBar('wc','wc','var(--stp)','Tuvalet',null,null,0,'',`<em class="lk">${ic('lock')}dokun, gör</em>`):anaBar('wcset','wc','var(--mut)','Tuvalet',null,null,0,'<em class="mut">kapalı</em>')}</div></div>
    ${anaEnergy(k)}
    <div class="an-tiles">${anaTile('ogun','utensils','var(--pri)','Öğünler',fN(P.kcal)+' kcal',ART.ogun)}${anaTile('mikro','micro','#FFC83D','Mikro Besinler',mikroSum(k),ART.mikro)}${anaTile('su','drop','var(--wat)','Su & İçecek',fL(DR.total)+(DR.n?' · '+DR.n+' içecek':''),ART.su)}
-    ${anaTile('uyku','bed','var(--slp)','Uyku',fS(P.slp),ART.uyku)}${anaTile('hareket','run','var(--stp)','Hareket',(P.steps!=null?fN(P.steps)+' adım':'adım yok')+(dayBurn(k).n?' · '+r0(dayBurn(k).min)+' dk kardiyo':''),ART.hareket)}${anaTile(ws?'wc':'wcset','wc','var(--stp)','Tuvalet',ws?'Dokun, gör':'kapalı',ART.wc)}</div>`;
+    ${anaTile('uyku','bed','var(--slp)','Uyku',fS(P.slp),ART.uyku)}${anaTile('hareket','run','var(--stp)','Hareket',(P.steps!=null?fN(P.steps)+' adım':'adım yok')+(dayBurn(k).n?' · '+r0(dayBurn(k).min)+' dk kardiyo':''),ART.hareket)}${anaTile('tarti','scale','var(--pri)','Tartı',typeof vtHomeSum==='function'?vtHomeSum():'Tartıl',ART.tarti||'')}</div>`;
   const ck=dayChecks(k);
   h+=`<div class="an-card an-sum"><h3>${ic('list')}Bugünkü Özet</h3><ul>${ck.map(([s,t])=>`<li>${stIc(s)}<span>${esc(t)}</span></li>`).join('')}</ul><div class="an-body">${BODY}</div></div>`;
   const wk=[];for(let i=6;i>=0;i--)wk.push(addDays(k,-i));
@@ -4596,7 +4596,7 @@ function renderAna(){const el=$('#v-ana');if(!el)return;if(!S.targets){el.innerH
   const ph=[...P.d.entries].reverse().find(e=>e.ph&&!isDrink(e));if(ph){const show=()=>{const a=el.querySelector('[data-art=ogun]');if(a&&THUMB[ph.ph])a.innerHTML=`<img src="${THUMB[ph.ph]}" alt="">`};
     if(ph.ph in THUMB)show();else IMGDB.get(ph.ph).then(v=>{THUMB[ph.ph]=v;show()}).catch(()=>{})}
 }
-function anaGo(go){if(go==='mikro'){S._mikroOpen=true;showTab('bugun');const t=$('#c-mikro');if(t)setTimeout(()=>t.scrollIntoView({block:'start',behavior:'smooth'}),30);return}
+function anaGo(go){if(go==='tarti'){showTab('tarti');return}if(go==='mikro'){S._mikroOpen=true;showTab('bugun');const t=$('#c-mikro');if(t)setTimeout(()=>t.scrollIntoView({block:'start',behavior:'smooth'}),30);return}
   const map={ogun:'#c-ogunler',su:'#c-suic',uyku:'#c-uyku',hareket:'#c-hareket',wc:'#c-wc'};
   if(go==='saglik'){showTab('analiz');return}
   if(go==='wcset'){showTab('ayar');const x=$('#wcOn');if(x)x.closest('.card').scrollIntoView({block:'center'});return}
@@ -9174,11 +9174,10 @@ function vtShare(){const L=vtList(),m=L.find(x=>x.id===VTS.sel)||L.slice().sort(
     shareBytes(share,bytes,name,pdf?'application/pdf':'image/png','VYORA AI vücut analizi')};
   $('#vtsGo').onclick=()=>go(true);$('#vtsSave').onclick=()=>go(false)}
 /* ---------- Ana Sayfa kartı ve sekme ---------- */
-function anaTarti(){const v=$('#v-ana');if(!v||!S.targets)return;let c=$('#ana-tarti');if(!c){c=document.createElement('div');c.id='ana-tarti';c.className='an-card'}
-  const tl=v.querySelector('.an-tiles');if(tl){if(tl.nextSibling!==c)tl.after(c)}else if(c.parentNode!==v)v.appendChild(c);
-  const L=vtList().slice().sort((a,b)=>a.t-b.t),m=L[L.length-1],b=m?vtBody(m):null,ty=b?VT.bodyType(b):null;
-  c.innerHTML=`<button class="vt-home" id="anaVt"><span class="ic2">${ic('scale')}</span><span class="grow"><b>Vücut Analizi</b><small>${m?`${vtF(m.w,2)} kg${b.fat!=null?' · %'+vtF(b.fat,1)+' yağ':''}${ty?' · '+VTT[ty][0]:''} · ${vtWhen(m.t)}`:'Bluetooth tartınla yağ, kas, su ve daha fazlası'}</small></span>${ic('chevR','s')}</button>`;
-  $('#anaVt').onclick=()=>showTab('tarti')}
+/* Ana Sayfa: Tuvalet kutucuğunun yerinde "Vücut Analizi" kutucuğu (kullanıcı isteği, 5.25) */
+ART.tarti=`<svg viewBox="0 0 100 80"><defs><linearGradient id="aT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4FFB8"/><stop offset="1" stop-color="#7FBF2E"/></linearGradient></defs><rect x="14" y="18" width="72" height="54" rx="14" fill="url(#aT)" opacity=".95"/><rect x="22" y="26" width="56" height="38" rx="9" fill="#0E1A10" opacity=".85"/><path d="M34 52a16 16 0 0 1 32 0" fill="none" stroke="#B9F36B" stroke-width="3" stroke-linecap="round"/><path d="M50 52l7-9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="52" r="3" fill="#fff"/></svg>`;
+function vtHomeSum(){const L=vtList().slice().sort((a,b)=>a.t-b.t),m=L[L.length-1];if(!m)return 'Tartıl';const b=vtBody(m);return vtF(m.w,1)+' kg'+(b.fat!=null?' · %'+vtF(b.fat,1):'')}
+function anaTarti(){const o=$('#ana-tarti');if(o)o.remove();const t=$('#v-ana [data-go=tarti]');if(!t)return;const s=t.querySelector('small');if(s)s.textContent=vtHomeSum();const a=t.querySelector('.an-art');if(a&&!a.innerHTML)a.innerHTML=ART.tarti}
 {const _r=renderAna;renderAna=function(){_r.apply(this,arguments);try{anaTarti()}catch(e){}}}
 {const _r=render;render=function(){if(TAB==='tarti'){$('#dlabel').textContent=dLabel(CUR);renderTarti();return}_r.apply(this,arguments)}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&VTS.on)vtStop('Uygulamadan çıkınca tartı durdu. Tekrar “Tartıl”a dokun.')});
@@ -9189,6 +9188,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&VTS.on)vtS
 CHANGELOG.unshift(['5.22','23.12.2026','Uygulama artık kendini güncelliyor: açılışta yeni sürüm var mı bakar, yalnız değişen dosyaları indirir, internetsiz de açılır; yeni sürüm sorun çıkarırsa önceki sürüme döner. Ayarlar → Uygulama güncellemesi kartında sürüm numarası ve “Güncellemeyi denetle” düğmesi var. Kayıtların, Google girişin ve temaların korunur. Designed ByNoKTa imzası eklendi.']);
 CHANGELOG.unshift(['5.23','23.12.2026','Ana Sayfa’nın en üstüne güncelleme menüsü geldi: sürüm numarasını gösterir, “Güncellemeyi denetle” ile istediğin an elle güncelleyebilirsin. Yeni sürüm indirilince açılışta “Şimdi güncelle / Sonra” penceresi çıkar; güncellemeden sonra yenilikler bir kez gösterilir.']);
 CHANGELOG.unshift(['5.24','25.12.2026','Vücut Analizi geldi: Bluetooth vücut analiz tartına VYORA kendisi bağlanır (OKOK, Chipsea, Xiaomi). Yağ, kas, su, iç yağ, kemik, protein, bazal metabolizma, metabolik yaş, vücut tipi, ideale uzaklık, değerlendirme, geçmiş grafiği ve paylaşım kartı. Tartılınca kilon ve yağ oranın günlük kayda geçer; günlük planın tartının verisiyle yeniden hesaplanır: ölçülen bazal metabolizma enerji ihtiyacını, yağsız kütle protein hedefini belirler. Yapay zekâ yorumu VYORA’daki anahtarınla çalışır. Eski Vyra yedeğini içe aktarabilirsin.']);
+CHANGELOG.unshift(['5.25','25.12.2026','Ana Sayfa’da Tuvalet kutucuğu kaldırıldı, yerine Tartı kutucuğu geldi: son kilonu ve yağ oranını gösterir, dokununca tartı ekranı açılır.']);
 const UPD={st:'',cls:'',ready:null,busy:false};
 const updNat=()=>window.VitalNative&&VitalNative.appVersion;
 const updVer=()=>{try{return updNat()?VitalNative.appVersion()||APP_VER:APP_VER}catch(e){return APP_VER}};
