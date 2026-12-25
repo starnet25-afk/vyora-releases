@@ -1074,7 +1074,7 @@ body.t-kardiyo .fab svg.i{display:none}body.t-kardiyo .fab::after{content:"";wid
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
-const APP_VER='5.31';
+const APP_VER='5.32';
 const CHANGELOG=[
  ['4.3','03.12.2026','Kardiyo artık alt menüde Analiz’in yanında ayrı bir sekme (menü 6 sekme; “Günlük Kayıtlar” → “Kayıtlar”). Sekmede: Bugün (aktif dakika halkası, kalori, adım-mesafe, ortalama nabız, uyarlanan öneri ve Başla), hızlı başlat (yürüyüş, tempolu, koşu, bisiklet, diğer), Bu hafta (günlük sütunlar, haftalık hedef, haftalık seri), Programım (seans takvimi), Geçmiş (türe göre süzme, nabız bölgesi şeridi, tüm geçmiş), İstatistik (4 hafta / 3 ay / 1 yıl; türlere göre dağılım, nabız bölgeleri), Kondisyon (dinlenme nabzı grafiği, aynı tempoda nabız, toparlanma), Rekorlar ve rozetler, Ayarlar (haftalık hedefi kendin seçebilirsin). Antrenman detayında nabız ve tempo grafiği ile önceki benzer antrenmanla karşılaştırma. Üst üste 4 gün antrenmanda ya da iki yoğun günden sonra dinlenme önerisi. Antrenman sürerken menüdeki Kardiyo simgesinde yeşil nokta.'],
  ['4.2','03.12.2026','Büyük güncelleme. Hatalar: yemek detayında gram artık rahatça düzeltiliyor (kutu boşalabilir, sayfa başa kaymaz; −10/+10/½/2× düğmeleri); şekerleme toplam uykuya ekleniyor (gece + şekerleme ayrı gösterilir); barkodsuz okunan içecek etiketleri (Beypazarı gibi) artık kaydediliyor, “324,873 mg/l”, “3.129,818”, “20 cl” gibi yazımlar doğru okunuyor, İçecek ekranında Barkod okut / Etiketten oku düğmeleri, özel içeceğe mineral alanları, hazır Beypazarı Maden Suyu. Yeni: Ana Sayfa’da Yaşam Koçun kartı (sabah brifingi, akşam özeti, hazır sorular) ve Alınan · Yakılan · Net satırı; protein, karbonhidrat, yağ ve kaloriye dokununca nereden geldiği; adımdan mesafe ve aktif kalori; Kardiyo bölümü (canlı antrenman, adım temposundan yoğunluk, sesli ve titreşimli yönlendirme, 3 hazır program, uyku ve yüke göre uyarlanan günlük öneri, elle ekleme, haftalık 150 dk, kişisel rekorlar, çift sayım koruması, güvenlik soruları); akıllı saatten canlı nabız (Huawei Watch GT 3 nabız yayını): nabız bölgeleri, bölge uyarısı, dinlenme nabzı ölçümü, nabza göre kalori; Analiz’de enerji dengesi grafiği; 12 yeni rozet ve ilerleme çubukları; her gün otomatik yedek (Belgeler/VYORA/Yedek), geri yükleme ve paylaşma; yapay zekâ koçu tuvalet hariç tüm verileri görür (Profil’den seçilebilir), sohbette anlattığını onayınla kaydeder, kardiyo planı ve antrenman yorumu yapar.'],
@@ -9021,18 +9021,23 @@ function vtWhen(t){const d=new Date(t);return d.getDate()+' '+AY[d.getMonth()]+'
 function vtStart(){if(!vtNat()){vtNeedApk();return}if(!S.profile){toast('Önce profilini (boy, yaş, cinsiyet) doldur');return}
   VTS.on=true;VTS.ses=VT.Session(VTS.seen);VTS.st={k:'ara'};VTS.cs=null;VTS.csAddr=null;VTS.csBusy=false;VTS.msg='Tartı aranıyor…';VTS.t0=Date.now();
   try{VitalNative.scaleScan()}catch(e){}clearInterval(VTS.t);VTS.t=setInterval(vtTick,500);vtPanel()}
-function vtStop(msg){VTS.on=false;clearInterval(VTS.t);try{VitalNative.scaleStop()}catch(e){}if(VTS.csAddr)try{VitalNative.scaleDisconnect()}catch(e){}VTS.csAddr=null;if(msg!=null)VTS.msg=msg;vtPanel()}
+function vtStop(msg){VTS.on=false;VTS.any=false;clearInterval(VTS.t);try{VitalNative.scaleStop()}catch(e){}if(VTS.csAddr)try{VitalNative.scaleDisconnect()}catch(e){}VTS.csAddr=null;if(msg!=null)VTS.msg=msg;vtPanel()}
 function vtTick(){if(!VTS.on||!VTS.ses)return;const s=VTS.ses.tick(Date.now());vtState(s);
   if(VTS.st.k==='ara'&&Date.now()-VTS.t0>180000)vtStop('Tartı bulunamadı. Tartıya çıkıp ekranı yanınca tekrar dene.')}
 function vtState(s){const old=VTS.st.k;VTS.st=s;if(s.k==='bitti'&&old!=='bitti'){vtDone(s);return}if(s.k!==old||s.k==='canli')vtPanel()}
-function vtFeed(addr,fmt,r){if(!VTS.on||!VTS.ses)return;const sc=S.scale;if(sc&&sc.addr&&sc.addr!==addr&&!VTS.any)return;vtState(VTS.ses.on(addr,fmt,r,Date.now()))}
+/* v5.31: birden çok tartı. S.scales = tanınan tartılar; S.scale = son kullanılan (kaydırma ayarı onda) */
+function vtScales(){if(!Array.isArray(S.scales))S.scales=[];const sc=S.scale;if(sc&&sc.addr&&!S.scales.some(x=>x.addr===sc.addr))S.scales.push({addr:sc.addr,name:sc.name,fmt:sc.fmt});return S.scales}
+function vtKnown(a){const L=vtScales();return !L.length||L.some(x=>x.addr===a)}
+function vtPaired(a){return vtScales().some(x=>x.addr===a)}
+function vtAddNew(){VTS.any=true;vtStart();if(VTS.on){VTS.msg='Yeni tartı aranıyor… Tartıya çık, ekranı yanınca tanınır.';vtPanel()}}
+function vtFeed(addr,fmt,r){if(!VTS.on||!VTS.ses)return;if(!VTS.any&&!vtKnown(addr))return;vtState(VTS.ses.on(addr,fmt,r,Date.now()))}
 window.vyScale=function(j){let e;try{e=JSON.parse(j)}catch(x){return}
   if(e.t==='scan'){if(e.st==='ok'||e.st==='asking')return;VTS.on=false;clearInterval(VTS.t);
     VTS.msg=e.st==='off'?'Bluetooth kapalı. Açıp tekrar dene.':e.st==='nobt'?'Bu telefonda Bluetooth LE yok.':e.st==='noperm'?'Bluetooth izni verilmedi. İzin verince tartı bulunur.':'Tarama başlatılamadı ('+e.st+').';vtPanel();return}
   if(!VTS.on)return;
   if(e.t==='adv'){const ad=VT.parse(e.a,VT.hexB(e.d),e.n||null,+e.r||0);const m=VT.match(ad);if(!m&&!VT.mayChipsea(ad))return;
-    const d=VT.decode(ad);if(d){if(m===2||(S.scale&&S.scale.addr===e.a)||d.r.w>=5){VTS.lastName=ad.name;vtFeed(e.a,d.fmt,d.r)}return}
-    if(VT.mayChipsea(ad)&&!VTS.csAddr&&!VTS.csBusy&&(!S.scale||!S.scale.addr||S.scale.addr===e.a)){VTS.csBusy=true;VTS.csAddr=e.a;VTS.cs=VT.Chipsea();VTS.lastName=ad.name;VTS.msg='Tartıya bağlanılıyor…';vtPanel();
+    const d=VT.decode(ad);if(d){if((VTS.any||vtKnown(e.a))&&(m===2||vtPaired(e.a)||d.r.w>=5)){VTS.lastName=ad.name;vtFeed(e.a,d.fmt,d.r)}return}
+    if(VT.mayChipsea(ad)&&!VTS.csAddr&&!VTS.csBusy&&(VTS.any||vtKnown(e.a))){VTS.csBusy=true;VTS.csAddr=e.a;VTS.cs=VT.Chipsea();VTS.lastName=ad.name;VTS.msg='Tartıya bağlanılıyor…';vtPanel();
       const p=vtPerson();try{VitalNative.scaleConnect(e.a,VT.SVC,VT.NTF,VT.WR,VT.toHex(VT.hello(p,new Date())))}catch(x){}}
     return}
   if(e.t==='con'){VTS.msg='Tartıya bağlandı. Çıplak ayakla çık.';vtPanel();return}
@@ -9041,7 +9046,8 @@ window.vyScale=function(j){let e;try{e=JSON.parse(j)}catch(x){return}
   if(e.t==='err'){VTS.msg='Tarama hatası: '+(e.m||'');vtPanel()}};
 function vtDone(s){const r=s.r,now=Date.now();VTS.seen={addr:s.addr,w:r.w,z:r.z,at:now};
   const m={id:now,t:now,w:Math.round(r.w*100)/100,z:r.z,sb:r.body||null,fmt:s.fmt};vtList().push(m);
-  if(!S.scale||S.scale.addr!==s.addr)S.scale=Object.assign({},S.scale||{},{addr:s.addr,name:VTS.lastName||VT.FMT[s.fmt][0],fmt:s.fmt});
+  {const L=vtScales(),nm=VTS.lastName||VT.FMT[s.fmt][0];let x=L.find(q=>q.addr===s.addr);if(!x){x={addr:s.addr,name:nm,fmt:s.fmt};L.push(x)}
+   if(!S.scale||S.scale.addr!==s.addr)S.scale=Object.assign({},S.scale||{},{addr:x.addr,name:x.name,fmt:x.fmt})}
   const b=vtBody(m),k=today(),d=getDay(k);d.weight=r1(m.w);if(b.fat!=null)d.bodyfat=r1(b.fat);save();
   try{evalBadges()}catch(e){}const k0=S.targets?S.targets.kcal:null;try{autoAdjustForWeight()}catch(e){}let pl=null;try{pl=vtApplyPlan(m,b,k0)}catch(e){}
   VTS.sel=m.id;vtStop(b.analyzed?'Ölçüm kaydedildi. Vücut analizi hazır.':'Kilo kaydedildi. Vücut analizi için çıplak ayakla, kıpırdamadan bekle.');
@@ -9166,15 +9172,21 @@ async function vtAsk(){const L=vtList().slice().sort((a,b)=>a.t-b.t),m=L.find(x=
   VTS.ai=false;if(TAB==='tarti')renderTarti()}
 AITASK.tarti='vücut analizi yorumu';
 /* ---------- ayarlar, eşitleme, Vyra'dan aktarma ---------- */
-function vtSettings(){const sc=S.scale||{};const L=vtList(),last=L.slice().sort((a,b)=>a.t-b.t).pop();
+function vtSettings(){const sc=S.scale||{},SL=vtScales();const L=vtList(),last=L.slice().sort((a,b)=>a.t-b.t).pop();
   openSheet(`<div class="sh-h"><h2>${ic('scale')} Tartı ayarları</h2><button class="x" onclick="closeSheet()" aria-label="Kapat">×</button></div>
-   <div class="item"><div class="row"><span class="grow"><b>${esc(sc.name||'Tartı eşleşmedi')}</b><small class="xs mut" style="display:block">${sc.addr?esc((VT.FMT[sc.fmt]||[''])[0]+' · '+sc.addr):'İlk tartılışta tartın kendiliğinden tanınır.'}</small></span>${sc.addr?`<button class="btn line sm" id="vtForget">Unut</button>`:''}</div></div>
+   <label class="f" style="margin-top:0">Tartılarım</label>
+   ${SL.length?SL.map(x=>`<div class="item"><div class="row"><span class="grow"><b>${esc(x.name||'Tartı')}</b>${sc.addr===x.addr&&SL.length>1?' <small class="xs" style="color:var(--pri)">son kullanılan</small>':''}<small class="xs mut" style="display:block">${esc([(VT.FMT[x.fmt]||[''])[0],x.addr].filter(Boolean).join(' · '))}</small></span><button class="btn line sm" data-vtfg="${esc(x.addr)}">Unut</button></div></div>`).join(''):`<div class="item"><b>Tartı eşleşmedi</b><small class="xs mut" style="display:block">İlk tartılışta tartın kendiliğinden tanınır.</small></div>`}
+   <button class="btn line" id="vtAddSc" style="width:100%;margin-top:6px">${ic('plus','s')}Yeni tartı ekle</button>
+   <div class="xs mut" style="margin-top:4px">Dokun, sonra yeni tartına çık. Eklediğin bütün tartılar tanınır; ölçümler aynı yere kaydedilir.</div>
    <label class="f">Başka cihazla eşitle (yağ oranı)</label><div class="sm mut">Son ölçümde başka bir cihazın (ör. eski tartı uygulaman) gösterdiği yağ oranını yaz; sonraki bütün hesaplar ona göre kaydırılır.</div>
    <div class="row" style="margin-top:6px"><input type="number" id="vtOffIn" step="0.1" inputmode="decimal" placeholder="ör. 32,5"><button class="btn sm" id="vtOffGo">Eşitle</button></div>
    <div class="xs mut" style="margin-top:4px">Şu anki kaydırma: ${(sc.off||0)>0?'+':''}${vtF(sc.off||0,1)} puan${sc.off?` · <a href="#" id="vtOffClr">sıfırla</a>`:''}</div>
    <label class="f">Eski Vyra ölçümleri</label><button class="btn line" id="vtImp2" style="width:100%">${ic('upload','s')}Vyra yedeğini içe aktar (.json)</button>
    <div class="xs mut" style="margin-top:6px">Vyra → Ayarlar → Yedekle ile aldığın dosyayı seç. Ölçümler buraya eklenir; o gün kilo kaydın yoksa günlük kayda da geçer.</div>`);
-  const f=$('#vtForget');if(f)f.onclick=()=>{S.scale=Object.assign({},S.scale,{addr:null,name:null,fmt:null});save();closeSheet();toast('Tartı unutuldu; sonraki tartılışta yeniden tanınır')};
+  $$('[data-vtfg]').forEach(b=>b.onclick=()=>{const a=b.dataset.vtfg;S.scales=vtScales().filter(x=>x.addr!==a);
+    if(S.scale&&S.scale.addr===a){const n=S.scales[0];S.scale=Object.assign({},S.scale,n?{addr:n.addr,name:n.name,fmt:n.fmt}:{addr:null,name:null,fmt:null})}
+    save();closeSheet();toast(S.scales.length?'Tartı unutuldu':'Tartı unutuldu; sonraki tartılışta yeniden tanınır')});
+  $('#vtAddSc').onclick=()=>{closeSheet();if(TAB!=='tarti')showTab('tarti');vtAddNew()};
   $('#vtOffGo').onclick=()=>{const v=parseFloat(String($('#vtOffIn').value).replace(',','.'));if(!last||!isFinite(v)){toast('Önce bir vücut analizi ölçümü ve yağ oranı gerekli');return}
     const o=VT.offsetFor(Object.assign(vtPerson(),{off:0}),last.w,last.z,last.sb,v);if(o==null){toast('Bu ölçümle eşitlenemedi (empedans yok ya da fark çok büyük)');return}
     S.scale=Object.assign({},S.scale||{},{off:Math.round(o*100)/100});save();closeSheet();toast('Eşitlendi');renderTarti()};
@@ -9305,7 +9317,8 @@ CHANGELOG.unshift(['5.28','25.12.2026','Bugünkü Özet’te artık son vücut a
 CHANGELOG.unshift(['5.29','25.12.2026','Düzeltme: açılışta Tartı kutucuğu “Tartıl” yazıyor, Bugünkü Özet’te vücut figürü çıkmıyordu; artık son ölçümün hemen görünüyor.']);
 CHANGELOG.unshift(['5.30','26.12.2026','Düzen yenilendi: Ana Sayfa’da kalori halkasının altında protein, karbonhidrat ve yağ; Gün sonu değerlendirmesi Ana Sayfa’nın en altında (kapalı gelir). Kayıtlar’da “Öğününü tara” en üstte ve yeni tasarımda; Hareket ve tartı ile Kardiyo kartları kaldırıldı (kendi menüleri var, elle kilo girişi Tartı ekranında); Vitamin ve takviyeler kapalı gelir. Yapay Zekâda Kart Oluştur, Besin Kart Kütüphanesi’nin hemen üstüne taşındı.']);
 CHANGELOG.unshift(['5.31','26.12.2026','Kayıtlar\'da "Öğününü tara" kartının hemen altına "Besin kartından ekle" bölümü eklendi: hazır besin kartların yan yana kayar, birine dokununca gramını seçip öğününe eklersin. Kartın yoksa buradan yeni kart okutabilirsin.']);
-CHANGELOG.unshift(['5.31','26.12.2026','Ana Sayfa: Su çubuğu kalori halkasının altına, protein/karbonhidrat/yağ kutusu sağ sütunun en üstüne geçti. Gün sonu değerlendirmesi her açılışta kapalı gelir. Güncelleme menüsü Ana Sayfa\'nın en altına taşındı (yeni sürüm gelince açılışta yine uyarı çıkar).']);
+CHANGELOG.unshift(['5.31','26.12.2026','Ana Sayfa: Su çubuğu kalori halkasının altına, protein/karbonhidrat/yağ kutusu sağ sütunun en üstüne geçti. Gün sonu değerlendirmesi her açılışta kapalı gelir.  Güncelleme menüsü Ana Sayfa\'nın en altına taşındı (yeni sürüm gelince açılışta yine uyarı çıkar).']);
+CHANGELOG.unshift(['5.32','26.12.2026','Tartı ayarlarına "Yeni tartı ekle" geldi: birden çok tartı tanıtabilirsin, hangisine çıkarsan ölçüm aynı yere kaydedilir. Her tartıyı ayrı ayrı unutabilirsin.']);
 const UPD={st:'',cls:'',ready:null,busy:false};
 const updNat=()=>window.VitalNative&&VitalNative.appVersion;
 const updVer=()=>{try{return updNat()?VitalNative.appVersion()||APP_VER:APP_VER}catch(e){return APP_VER}};
