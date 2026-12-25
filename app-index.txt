@@ -1054,7 +1054,7 @@ body.t-kardiyo .fab svg.i{display:none}body.t-kardiyo .fab::after{content:"";wid
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
-const APP_VER='5.27';
+const APP_VER='5.28';
 const CHANGELOG=[
  ['4.3','03.12.2026','Kardiyo artık alt menüde Analiz’in yanında ayrı bir sekme (menü 6 sekme; “Günlük Kayıtlar” → “Kayıtlar”). Sekmede: Bugün (aktif dakika halkası, kalori, adım-mesafe, ortalama nabız, uyarlanan öneri ve Başla), hızlı başlat (yürüyüş, tempolu, koşu, bisiklet, diğer), Bu hafta (günlük sütunlar, haftalık hedef, haftalık seri), Programım (seans takvimi), Geçmiş (türe göre süzme, nabız bölgesi şeridi, tüm geçmiş), İstatistik (4 hafta / 3 ay / 1 yıl; türlere göre dağılım, nabız bölgeleri), Kondisyon (dinlenme nabzı grafiği, aynı tempoda nabız, toparlanma), Rekorlar ve rozetler, Ayarlar (haftalık hedefi kendin seçebilirsin). Antrenman detayında nabız ve tempo grafiği ile önceki benzer antrenmanla karşılaştırma. Üst üste 4 gün antrenmanda ya da iki yoğun günden sonra dinlenme önerisi. Antrenman sürerken menüdeki Kardiyo simgesinde yeşil nokta.'],
  ['4.2','03.12.2026','Büyük güncelleme. Hatalar: yemek detayında gram artık rahatça düzeltiliyor (kutu boşalabilir, sayfa başa kaymaz; −10/+10/½/2× düğmeleri); şekerleme toplam uykuya ekleniyor (gece + şekerleme ayrı gösterilir); barkodsuz okunan içecek etiketleri (Beypazarı gibi) artık kaydediliyor, “324,873 mg/l”, “3.129,818”, “20 cl” gibi yazımlar doğru okunuyor, İçecek ekranında Barkod okut / Etiketten oku düğmeleri, özel içeceğe mineral alanları, hazır Beypazarı Maden Suyu. Yeni: Ana Sayfa’da Yaşam Koçun kartı (sabah brifingi, akşam özeti, hazır sorular) ve Alınan · Yakılan · Net satırı; protein, karbonhidrat, yağ ve kaloriye dokununca nereden geldiği; adımdan mesafe ve aktif kalori; Kardiyo bölümü (canlı antrenman, adım temposundan yoğunluk, sesli ve titreşimli yönlendirme, 3 hazır program, uyku ve yüke göre uyarlanan günlük öneri, elle ekleme, haftalık 150 dk, kişisel rekorlar, çift sayım koruması, güvenlik soruları); akıllı saatten canlı nabız (Huawei Watch GT 3 nabız yayını): nabız bölgeleri, bölge uyarısı, dinlenme nabzı ölçümü, nabza göre kalori; Analiz’de enerji dengesi grafiği; 12 yeni rozet ve ilerleme çubukları; her gün otomatik yedek (Belgeler/VYORA/Yedek), geri yükleme ve paylaşma; yapay zekâ koçu tuvalet hariç tüm verileri görür (Profil’den seçilebilir), sohbette anlattığını onayınla kaydeder, kardiyo planı ve antrenman yorumu yapar.'],
@@ -9087,17 +9087,18 @@ function renderTarti(){const el=$('#v-tarti');if(!el)return;const L=vtList().sli
   h+=`<div class="an-card"><h3>${ic('scale')}Ölçüm<small>${vtWhen(m.t)}</small></h3>
    <div class="vt-grid">${(b.analyzed?['weight','fat','muscleKg','water','visceral','bmr','bmi','fatKg','leanKg','skel','skelKg','muscle','protein','bone','mage','obesity','waterKg']:['weight','bmi','bmr','obesity']).map(k=>vtTile(k,b,prev)).join('')}</div>
    <div class="xs mut" style="margin-top:8px">Değerler ev tartısı tahminidir; tıbbi ölçüm değildir. Bir değere dokun, ne anlama geldiğini gör.</div></div>`;
+  if(b.analyzed&&b.water!=null)h+=`<div class="an-card vt-comp"><h3 style="color:#EAF3EF">Neyden oluşuyorsun<small style="color:#EAF3EF;font-size:18px;font-weight:800">${vtF(b.w,2)} kg</small></h3><div class="vt-cf"><div class="vt-cfig">${VTFIG.svg(b,200)}</div><div class="vt-cl">${VTFIG.parts(b).slice().reverse().map((p,i)=>`<div><span><i style="background:${VTFIG.COL[3-i]}"></i>${p[0]} · ${vtF(p[2],1)} kg</span><b>%${vtF(p[1],1)}</b></div>`).join('')}</div></div></div>`;
   if(ty)h+=`<div class="an-card"><h3>${ic('target')}Vücut tipin<small>${VTT[ty][0]}</small></h3><div class="sm">${VTT[ty][1]}</div>${vtTypeGrid(ty)}</div>`;
   h+=vtPlanCard(m,b);
   h+=`<div class="an-card"><h3>${ic('target')}İdeale uzaklığın</h3>${vtTargets(b)}</div>`;
   h+=`<div class="an-card vt-ev"><h3>${ic('list')}Değerlendirme</h3><ul style="margin:0;padding-left:18px">${vtEval(b,prev,pm,m).map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
   h+=`<div class="an-card vt-ai"><h3>${ic('sparkle')}Yapay zekâ yorumu</h3>${m.ai?vtAiHtml(m.ai)+`<div class="xs mut" style="margin-top:6px">Yapay zekâ yazdı, hata yapabilir. Doktorun yerini tutmaz.</div>`:`<div class="sm mut">Bu ölçüm için bölüm bölüm ayrıntılı yorum. VYORA’daki yapay zekâ anahtarın kullanılır; adın gönderilmez.</div>`}
-   <div class="row" style="margin-top:10px"><button class="btn ${m.ai?'line':''} grow" id="vtAi" ${VTS.ai?'disabled':''}>${ic('sparkle','s')}${VTS.ai?'Yazıyor…':m.ai?'Yeniden yorumla':'Yorum al'}</button></div></div>`;
+   <div class="row" style="margin-top:10px"><button class="btn ${m.ai?'line':''} grow" id="vtAi" ${VTS.ai?'disabled':''}>${ic('sparkle','s')}${VTS.ai?'Yazıyor…':m.ai?'Yeniden yorumla':'Yorum al'}</button>${m.ai?`<button class="btn grow" id="vtAiSh">${ic('share','s')}Paylaş</button>`:''}</div></div>`;
   h+=`<div class="an-card"><h3>${ic('chart')}Geçmiş</h3><div class="seg" id="vtRng">${[[30,'30 gün'],[90,'3 ay'],[365,'1 yıl'],[0,'Tümü']].map(([n,t])=>`<button data-n="${n}" class="${VTS.rng===n?'on':''}">${t}</button>`).join('')}</div>${vtChart()}
    <div style="margin-top:8px">${L.slice().reverse().slice(0,60).map(x=>{const bb=vtBody(x);return `<div class="vt-hi ${x===m?'on':''}"><button class="grow" data-vtsel="${x.id}" style="text-align:left;background:none;border:0;color:var(--ink);font:inherit;padding:0"><b>${vtF(x.w,2)} kg</b>${bb.fat!=null?` · %${vtF(bb.fat,1)} yağ`:''}<small>${vtWhen(x.t)}${x.src==='vyra'?' · Vyra':''}</small></button><button class="ib" data-vtdel="${x.id}" aria-label="Sil">${ic('trash')}</button></div>`}).join('')}</div></div>`;
   el.innerHTML=h;vtPanel();vtBind()}
 function vtBind(){const q=s=>$(s);q('#vtBack').onclick=()=>{if(VTS.on)vtStop();showTab('ana')};const sh=q('#vtShare');if(sh)sh.onclick=vtShare;q('#vtSet').onclick=vtSettings;
-  const im=q('#vtImp');if(im)im.onclick=vtImport;const pg2=q('#vtPlanGo');if(pg2)pg2.onclick=()=>showTab('bugun');const ai=q('#vtAi');if(ai)ai.onclick=vtAsk;
+  const im=q('#vtImp');if(im)im.onclick=vtImport;const pg2=q('#vtPlanGo');if(pg2)pg2.onclick=()=>showTab('bugun');const ai=q('#vtAi');if(ai)ai.onclick=vtAsk;const ash=q('#vtAiSh');if(ash)ash.onclick=()=>{VTSH.ai=true;vtShare()};
   $$('#vtRng [data-n]').forEach(b=>b.onclick=()=>{VTS.rng=+b.dataset.n;renderTarti()});
   $$('[data-vtsel]').forEach(b=>b.onclick=()=>{VTS.sel=+b.dataset.vtsel;renderTarti();window.scrollTo({top:0,behavior:'smooth'})});
   $$('[data-vtdel]').forEach(b=>b.onclick=()=>{const id=+b.dataset.vtdel;const x=vtList().find(m=>m.id===id);if(!x)return;
@@ -9153,28 +9154,55 @@ function vtImportDo(o,pid){const L=vtList(),have=new Set(L.map(m=>m.t));let n=0,
   save();try{autoAdjustForWeight()}catch(e){}
   try{const lm=L.slice().sort((a,b)=>b.t-a.t)[0];if(lm&&n&&Date.now()-lm.t<45*864e5)vtApplyPlan(lm,vtBody(lm))}catch(e){}closeSheet();toast(n?`${n} ölçüm aktarıldı${dn?`, ${dn} güne kilo yazıldı`:''}`:'Yeni ölçüm bulunamadı',4500);renderTarti()}
 /* ---------- paylaşım kartı ---------- */
-const VTSH={fmt:'png',cv:null};
-function vtCanvas(m){const b=vtBody(m),W=1080,H=b.analyzed?1500:900,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
-  const cs=getComputedStyle(document.body),col=n=>cs.getPropertyValue(n).trim()||'#888';const bg=col('--bg'),card=col('--card'),ink=col('--ink'),mut=col('--mut'),pri=col('--pri'),line=col('--line');
-  const tc={low:'#FFC83D',good:col('--ok'),great:'#4FC3F7',warn:col('--warn'),bad:col('--bad')};
-  c.fillStyle=bg;c.fillRect(0,0,W,H);const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
+const VTSH={fmt:'png',cv:null,ai:true};
+/* paylaşım kartı: sonuçlar + (varsa) vücut figürü + (isteğe bağlı) yapay zekâ yorumu; PDF'te sayfalara bölünür */
+async function vtCanvas(m,withAi){const b=vtBody(m),W=1080,cs=getComputedStyle(document.body),col=n=>cs.getPropertyValue(n).trim()||'#888';
+  const bg=col('--bg'),card=col('--card'),ink=col('--ink'),mut=col('--mut'),pri=col('--pri'),line=col('--line'),tc={low:'#FFC83D',good:col('--ok'),great:'#4FC3F7',warn:col('--warn'),bad:col('--bad')};
+  const keys=b.analyzed?['fat','muscleKg','water','visceral','bmr','bmi','fatKg','skel','protein','bone','mage','obesity']:['bmi','bmr','obesity'];
+  const meas=document.createElement('canvas').getContext('2d');
+  const wrap=(t,font,maxW)=>{meas.font=font;const out=[];let ln='';String(t).split(/\s+/).forEach(w=>{const tt=ln?ln+' '+w:w;if(meas.measureText(tt).width>maxW&&ln){out.push(ln);ln=w}else ln=tt});if(ln)out.push(ln);return out};
+  const FB='500 32px system-ui,sans-serif',FH='800 38px system-ui,sans-serif';
+  const ai=[];if(withAi&&m.ai){String(m.ai).split('\n').map(x=>x.trim()).filter(Boolean).forEach(l=>{if(l.startsWith('## '))ai.push({h:1,ls:wrap(l.slice(3),FH,W-220)});else ai.push({h:0,ls:wrap(l.replace(/^[-•] /,'• ').replace(/\*\*/g,''),FB,W-220)})})}
+  const hasFig=b.analyzed&&b.water!=null,figH=520,gridH=Math.ceil(keys.length/2)*170;
+  let aiH=0;ai.forEach(p=>{aiH+=p.ls.length*(p.h?50:44)+(p.h?28:14)});if(ai.length)aiH+=170;
+  const H=505+(hasFig?figH+40:0)+gridH+10+(ai.length?aiH+30:0)+110;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');cv.breaks=[];
+  const rr=(x,y,w,h,r)=>{c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)};
+  c.fillStyle=bg;c.fillRect(0,0,W,H);
   c.fillStyle=pri;c.font='800 54px system-ui,sans-serif';c.fillText('VYORA AI',70,120);c.fillStyle=mut;c.font='500 34px system-ui,sans-serif';c.fillText('Vücut Analizi · '+vtWhen(m.t),70,172);
   rr(70,215,W-140,250,36);c.fillStyle=card;c.fill();c.strokeStyle=line;c.lineWidth=2;c.stroke();
   c.fillStyle=ink;c.font='800 120px system-ui,sans-serif';const wt=vtF(m.w,2);c.fillText(wt,110,385);const ww=c.measureText(wt).width;c.fillStyle=mut;c.font='600 44px system-ui,sans-serif';c.fillText('kg',120+ww,385);
   const ty=VT.bodyType(b);if(ty){c.textAlign='right';c.fillStyle=pri;c.font='800 46px system-ui,sans-serif';c.fillText(VTT[ty][0],W-110,330);c.fillStyle=mut;c.font='500 32px system-ui,sans-serif';c.fillText('vücut tipi',W-110,378);c.textAlign='left'}
-  const keys=b.analyzed?['fat','muscleKg','water','visceral','bmr','bmi','fatKg','skel','protein','bone','mage','obesity']:['bmi','bmr','obesity'];
-  const cw=(W-140-30)/2,chh=150;keys.forEach((k,i)=>{const x=70+(i%2)*(cw+30),y=500+Math.floor(i/2)*(chh+20);rr(x,y,cw,chh,28);c.fillStyle=card;c.fill();c.strokeStyle=line;c.stroke();
-    c.fillStyle=mut;c.font='500 30px system-ui,sans-serif';c.fillText(vtM(k)[1],x+28,y+46);c.fillStyle=ink;c.font='800 54px system-ui,sans-serif';const v=vtVal(k,b);c.fillText(v,x+28,y+110);const vw=c.measureText(v).width;c.fillStyle=mut;c.font='500 28px system-ui,sans-serif';c.fillText(vtUnit(k),x+36+vw,y+110);
-    const l=VT.level(k,b);if(l){const t=vtTone(k,b);c.font='700 26px system-ui,sans-serif';const lw=c.measureText(VT.LV[l]).width+32;rr(x+cw-lw-24,y+76,lw,44,22);c.fillStyle=tc[t]+'33';c.fill();c.fillStyle=tc[t];c.fillText(VT.LV[l],x+cw-lw-8,y+107)}});
-  c.fillStyle=mut;c.font='500 26px system-ui,sans-serif';c.fillText('Ev tartısı tahminidir; tıbbi ölçüm değildir.',70,H-60);c.textAlign='right';c.fillText('Designed ByNoKTa',W-70,H-60);c.textAlign='left';return cv}
+  let y=505;cv.breaks.push(y-20);
+  if(hasFig){rr(70,y,W-140,figH,36);const g=c.createLinearGradient(0,y,0,y+figH);g.addColorStop(0,'#17443B');g.addColorStop(1,'#0F2E28');c.fillStyle=g;c.fill();
+    c.fillStyle='#EAF3EF';c.font='700 38px system-ui,sans-serif';c.fillText('Neyden oluşuyorsun',110,y+66);
+    try{const svg=VTFIG.svg(b,200).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" ');const img=new Image();await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
+      const ih=figH-120,iw=ih*(img.width||1)/(img.height||1);c.drawImage(img,110+Math.max(0,(380-iw)/2),y+95,iw,ih)}catch(e){}
+    VTFIG.parts(b).slice().reverse().forEach((p,i)=>{const yy=y+150+i*92,ci=3-i;c.fillStyle=VTFIG.COL[ci];c.beginPath();c.arc(560,yy-12,11,0,7);c.fill();
+      c.fillStyle='#A6BFB6';c.font='500 30px system-ui,sans-serif';c.fillText(p[0]+' · '+vtF(p[2],1)+' kg',590,yy-20);c.fillStyle='#FFFFFF';c.font='800 46px system-ui,sans-serif';c.fillText('%'+vtF(p[1],1),590,yy+28)});
+    y+=figH+40;cv.breaks.push(y-20)}
+  const cw=(W-140-30)/2,chh=150;keys.forEach((k,i)=>{const x=70+(i%2)*(cw+30),yy=y+Math.floor(i/2)*(chh+20);rr(x,yy,cw,chh,28);c.fillStyle=card;c.fill();c.strokeStyle=line;c.stroke();
+    c.fillStyle=mut;c.font='500 30px system-ui,sans-serif';c.fillText(vtM(k)[1],x+28,yy+46);c.fillStyle=ink;c.font='800 54px system-ui,sans-serif';const v=vtVal(k,b);c.fillText(v,x+28,yy+110);const vw=c.measureText(v).width;c.fillStyle=mut;c.font='500 28px system-ui,sans-serif';c.fillText(vtUnit(k),x+36+vw,yy+110);
+    const l=VT.level(k,b);if(l){const t=vtTone(k,b);c.font='700 26px system-ui,sans-serif';const lw=c.measureText(VT.LV[l]).width+32;rr(x+cw-lw-24,yy+76,lw,44,22);c.fillStyle=tc[t]+'33';c.fill();c.fillStyle=tc[t];c.fillText(VT.LV[l],x+cw-lw-8,yy+107)}
+    if(i%2===1)cv.breaks.push(yy+chh+10)});
+  y+=gridH+10;
+  if(ai.length){rr(70,y,W-140,aiH,36);c.fillStyle=card;c.fill();c.strokeStyle=line;c.stroke();c.fillStyle=pri;c.font='800 42px system-ui,sans-serif';c.fillText('✦ Yapay zekâ yorumu',110,y+70);let yy=y+130;
+    ai.forEach(p=>{if(p.h){yy+=14;cv.breaks.push(yy-40)}p.ls.forEach(l=>{c.fillStyle=p.h?pri:ink;c.font=p.h?FH:FB;c.fillText(l,110,yy);yy+=p.h?50:44});yy+=14;if(!p.h)cv.breaks.push(yy-30)});
+    c.fillStyle=mut;c.font='500 26px system-ui,sans-serif';c.fillText('Yapay zekâ yazdı, hata yapabilir. Doktorun yerini tutmaz.',110,y+aiH-30);y+=aiH+30}
+  c.fillStyle=mut;c.font='500 26px system-ui,sans-serif';c.fillText('Ev tartısı tahminidir; tıbbi ölçüm değildir.',70,H-50);c.textAlign='right';c.fillText('Designed ByNoKTa',W-70,H-50);c.textAlign='left';return cv}
 function vtShare(){const L=vtList(),m=L.find(x=>x.id===VTS.sel)||L.slice().sort((a,b)=>a.t-b.t).pop();if(!m)return;
-  openSheet(`<div class="sh-h"><h2>${ic('share')} Ölçümü paylaş</h2><button class="x" onclick="closeSheet()" aria-label="Kapat">×</button></div>
+  openSheet(`<div class="sh-h"><h2>${ic('share')} Sonuçları paylaş</h2><button class="x" onclick="closeSheet()" aria-label="Kapat">×</button></div>
    <label class="f">Biçim</label><div class="seg" id="vtsFmt"><button data-f="png" class="${VTSH.fmt==='png'?'on':''}">Görsel (PNG)</button><button data-f="pdf" class="${VTSH.fmt==='pdf'?'on':''}">PDF</button></div>
-   <div id="vtsPrev" style="max-height:48vh;overflow:auto;border-radius:14px;border:1px solid var(--line);margin-top:10px"></div>
-   <div class="row" style="margin-top:10px"><button class="btn line grow" id="vtsSave">${ic('save')}Kaydet</button><button class="btn grow" id="vtsGo">${ic('share')}Paylaş</button></div>`);
-  const cv=vtCanvas(m);VTSH.cv=cv;const im=new Image();im.src=cv.toDataURL('image/png');im.style.width='100%';im.style.display='block';im.alt='Vücut analizi kartı';$('#vtsPrev').appendChild(im);
+   ${m.ai?`<label class="row" style="margin-top:6px"><input type="checkbox" id="vtsAi" ${VTSH.ai?'checked':''}> <span class="grow">Yapay zekâ yorumunu da ekle</span></label>`:`<div class="xs mut" style="margin-top:6px">Yapay zekâ yorumunu da paylaşmak için önce Tartı ekranında “Yorum al”a dokun.</div>`}
+   <div id="vtsPrev" style="max-height:46vh;overflow:auto;border-radius:14px;border:1px solid var(--line);margin-top:10px"><div class="sm mut" style="padding:14px">Kart hazırlanıyor…</div></div>
+   <div class="row" style="margin-top:10px"><button class="btn line grow" id="vtsSave">${ic('save')}Kaydet</button><button class="btn grow" id="vtsGo">${ic('share')}Paylaş</button></div>
+   ${m.ai?`<button class="btn line" id="vtsTxt" style="width:100%;margin-top:8px">${ic('copy')}Yorumu metin olarak kopyala</button>`:''}`);
+  const draw=()=>{VTSH.cv=null;vtCanvas(m,!!(m.ai&&VTSH.ai)).then(cv=>{VTSH.cv=cv;const p=$('#vtsPrev');if(!p)return;const im=new Image();im.src=cv.toDataURL('image/png');im.style.width='100%';im.style.display='block';im.alt='Vücut analizi kartı';p.innerHTML='';p.appendChild(im)})};draw();
   $$('#vtsFmt [data-f]').forEach(b=>b.onclick=()=>{VTSH.fmt=b.dataset.f;$$('#vtsFmt button').forEach(x=>x.classList.toggle('on',x===b))});
-  const go=share=>{const pdf=VTSH.fmt==='pdf',name=`VYORA-AI-vucut-analizi-${dk(new Date(m.t))}.${pdf?'pdf':'png'}`;
+  const a=$('#vtsAi');if(a)a.onchange=()=>{VTSH.ai=a.checked;draw()};
+  const tx=$('#vtsTxt');if(tx)tx.onclick=()=>{const t=`VYORA AI · Vücut analizi (${vtWhen(m.t)})\n\n${String(m.ai).replace(/^## /gm,'')}\n\nDesigned ByNoKTa`;
+    copyText(t).then(()=>toast('Yorum kopyalandı')).catch(()=>toast('Kopyalanamadı'))};
+  const go=share=>{const cv=VTSH.cv;if(!cv){toast('Kart hâlâ hazırlanıyor');return}const pdf=VTSH.fmt==='pdf',name=`VYORA-AI-vucut-analizi-${dk(new Date(m.t))}.${pdf?'pdf':'png'}`;
     const bytes=pdf?canvasToPdf(cv):(()=>{const bin=atob(cv.toDataURL('image/png').split(',')[1]);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a})();
     shareBytes(share,bytes,name,pdf?'application/pdf':'image/png','VYORA AI vücut analizi')};
   $('#vtsGo').onclick=()=>go(true);$('#vtsSave').onclick=()=>go(false)}
@@ -9182,7 +9210,41 @@ function vtShare(){const L=vtList(),m=L.find(x=>x.id===VTS.sel)||L.slice().sort(
 /* Ana Sayfa: Tuvalet kutucuğunun yerinde "Vücut Analizi" kutucuğu (kullanıcı isteği, 5.25) */
 ART.tarti=`<svg viewBox="0 0 100 80"><defs><linearGradient id="aT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E4FFB8"/><stop offset="1" stop-color="#7FBF2E"/></linearGradient></defs><rect x="14" y="18" width="72" height="54" rx="14" fill="url(#aT)" opacity=".95"/><rect x="22" y="26" width="56" height="38" rx="9" fill="#0E1A10" opacity=".85"/><path d="M34 52a16 16 0 0 1 32 0" fill="none" stroke="#B9F36B" stroke-width="3" stroke-linecap="round"/><path d="M50 52l7-9" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="52" r="3" fill="#fff"/></svg>`;
 function vtHomeSum(){try{const L=vtList().slice().sort((a,b)=>a.t-b.t),m=L[L.length-1];if(!m)return 'Tartıl';const b=vtBody(m);return vtF(m.w,1)+' kg'+(b.fat!=null?' · %'+vtF(b.fat,1):'')}catch(e){return 'Tartıl'}}
-function anaTarti(){const o=$('#ana-tarti');if(o)o.remove();const t=$('#v-ana [data-go=tarti]');if(!t)return;const s=t.querySelector('small');if(s)s.textContent=vtHomeSum();const a=t.querySelector('.an-art');if(a&&!a.innerHTML)a.innerHTML=ART.tarti}
+/* "Neyden oluşuyorsun" figürü (Vyra'dan): vücut ölçüme göre şekillenir, ayaktan yukarı su, yağ, protein, kemik payıyla dolar */
+const VTFIG=(function(){const O=[[0,0,0,0],[2.6,.55,.1,0],[4.4,3.6,.3,0,-.15],[4.3,7.4,.7,0,-.2],[3.3,10.6,1.2,.1,-.35],[2.7,12.2,1.3,.5,-.6],[2.8,14.3,1.2,.8,-.7],[5.2,16.1,.9,1,-1],[9.4,17.4,.8,1.2,-1.4],
+ [12,19.4,1.4,1.9,-1.6],[13.1,23,2.2,2.6,-1.7],[13.6,28.5,3.2,2.9,-1.5],[14.1,34,4.2,2.6,-1.2],[14.8,39,4.5,2.3,-.9],[15.8,44.5,4.5,2.5,-.7],[16.4,50,4.3,2.1,-.5],[17.2,53,4.2,2.1,-.5],
+ [17.6,56.2,4.2,2.1,-.6],[17,59.2,4.2,2.1,-.6],[15.8,59.4,4.2,2.1,-.5],[15.1,56,4.1,2,-.4],[14.4,51.5,4,2,-.4],[12.9,45.5,3.7,1.5,-.4],[11.5,39.5,3.5,1.1,-.6],[10.5,33.5,2.7,.9,-.9],
+ [9.8,27,1.7,1.2,-1.2,1],[9.4,31,3,1,-1],[8.7,36,4.4,.3,-1.3],[8.3,41,5.3,0,-1.1],[8.6,46,5,0,-.1],[9.1,51,3.9,.1,1],[9.4,56,3.1,.5,1.1],[9,63,2.5,.9,.8],[8,70,1.8,.7,.2],[7.2,75.5,1.3,.4,-.1],[7.4,81,1.4,.8,-.3],
+ [6.9,87,1.1,.6,-.4],[5.2,93.5,.8,.1,-.3],[5.2,96.5,.6,0,-.3],[6.6,98.7,.5,0,-.4],[6,99.9,.5,0,-.4],[3,99.9,.3,0],[2.3,98,.2,0],[2.4,93.5,.1,0],[1.9,87,-.3,-.2],[1.9,81,-.4,-.2],[2.3,75.5,-.9,-.1,-.3],
+ [1.5,68,-1,-.3,-.3],[.7,60,-.5,-.2,-.2],[0,54.5,0,0,0,1]];
+ const COL=['#4A9FD1','#C48E2B','#C95C78','#E9E5D6'];
+ function shape(b){const p=b.p,fb=VT.Bands.fat(p),mk=VT.Bands.muscleKg(p);const fat=b.fat!=null?(b.fat-fb[0])/(fb[2]-fb[0])-.35:(b.bmi-22)/14;const mu=b.muscleKg!=null?(b.muscleKg-mk[0])/(mk[1]-mk[0])*.7:.2;
+   return {fat:Math.max(-.4,Math.min(1,fat)),mu:Math.max(-.4,Math.min(1,mu)),fem:!p.male}}
+ const half=s=>O.map(q=>[Math.max(0,q[0]+q[2]*s.fat+q[3]*s.mu+(s.fem?(q[4]||0):0)),q[1]]);
+ function path(s,cx,top,H){const u=H/100,h=half(s),X=(v,sd)=>(cx+sd*v*u).toFixed(2),Y=v=>(top+v*u).toFixed(2);let d=`M${X(h[0][0],1)} ${Y(h[0][1])}`;
+   const tr=(sd,idx)=>{for(let k=0;k<idx.length-1;k++){const i=idx[k],j=idx[k+1],st=j-i,a=h[i],b=h[j];const mir=[-h[1][0],h[1][1]];
+     const be=O[i][5]?a:(h[i-st]||mir),af=O[j][5]?b:(h[j+st]||mir);
+     d+=`C${X(a[0]+(b[0]-be[0])/6,sd)} ${Y(a[1]+(b[1]-be[1])/6)} ${X(b[0]-(af[0]-a[0])/6,sd)} ${Y(b[1]-(af[1]-a[1])/6)} ${X(b[0],sd)} ${Y(b[1])}`}};
+   const ix=h.map((_,i)=>i);tr(1,ix);tr(-1,ix.slice().reverse());return d+'Z'}
+ function area(s){const h=half(s),w=[];for(let i=0;i<200;i++){const y=100-(i+.5)/2,c=[];for(let k=0;k+1<h.length;k++){const a=h[k],b=h[k+1];if((a[1]<=y)!==(b[1]<=y))c.push(a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]))}
+   c.sort((x,z)=>x-z);const ins=c.length%2?[0,...c]:c;let sw=0;for(let k=0;k+1<ins.length;k+=2)sw+=ins[k+1]-ins[k];w.push(sw)}const sum=w.reduce((x,z)=>x+z,0);let r=0;const A=[0];w.forEach(v=>{r+=v/sum;A.push(r)});return A}
+ function hFor(A,sh){sh=Math.max(0,Math.min(1,sh));const i=A.findIndex(v=>v>=sh-1e-5);if(i<=0)return i===0?0:1;const t=(sh-A[i-1])/Math.max(1e-6,A[i]-A[i-1]);return (i-1+Math.max(0,Math.min(1,t)))/(A.length-1)}
+ function parts(b){return [['Su',b.water,b.waterKg],['Yağ',b.fat,b.fatKg],['Protein',b.protein,b.proteinKg],['Kemik',100*b.bone/b.w,b.bone]]}
+ function svg(b,H){const s=shape(b),A=area(s),W=Math.max(40,(2*Math.max(...half(s).map(x=>x[0]))+4)*H/100),cx=W/2,d=path(s,cx,1,H-2),id='vf'+Math.random().toString(36).slice(2,7);
+   let from=0,bands='';parts(b).forEach((p,i)=>{const to=from+p[1]/100,y0=(1-hFor(A,to))*(H-2)+1,y1=(1-hFor(A,from))*(H-2)+1;from=to;bands+=`<rect x="0" y="${(y0+.6).toFixed(2)}" width="${W}" height="${Math.max(0,y1-y0-1.2).toFixed(2)}" fill="${COL[i]}"/>`});
+   return `<svg viewBox="0 0 ${W.toFixed(1)} ${H}" preserveAspectRatio="xMidYMid meet"><defs><clipPath id="${id}"><path d="${d}"/></clipPath></defs><path d="${d}" fill="rgba(255,255,255,.08)"/><g clip-path="url(#${id})">${bands}</g><path d="${d}" fill="none" stroke="rgba(255,255,255,.45)" stroke-width=".8"/></svg>`}
+ return {svg,parts,COL}})();
+function vtLatestAnalyzed(){const L=vtList().slice().sort((a,b)=>b.t-a.t);for(const m of L){const b=vtBody(m);if(b.analyzed&&b.water!=null)return {m,b}}return null}
+function anaFigure(){const c=$('#v-ana .an-sum');if(!c)return;const x=vtLatestAnalyzed();if(!x)return;const bd=c.querySelector('.an-body');if(!bd)return;
+  bd.innerHTML=VTFIG.svg(x.b,200);bd.classList.add('vt-fig');
+  let lg=c.querySelector('.vt-lg');if(!lg){lg=document.createElement('div');lg.className='vt-lg';c.appendChild(lg)}
+  lg.innerHTML=VTFIG.parts(x.b).map((p,i)=>`<span><i style="background:${VTFIG.COL[i]}"></i>${p[0]} <b>%${vtF(p[1],1)}</b></span>`).join('')+`<button class="vt-lgo" data-go="tarti">${vtF(x.b.w,1)} kg ${ic('chevR','s')}</button>`}
+(function(){const st=document.createElement('style');st.textContent=`.an-body.vt-fig{width:34%;right:2px;top:12px;bottom:46px;opacity:1}.an-sum{padding-bottom:12px}
+.vt-lg{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:12px;font-size:12px;color:var(--mut);align-items:center}.vt-lg span{display:inline-flex;align-items:center;gap:5px}.vt-lg i{width:9px;height:9px;border-radius:50%;display:inline-block}.vt-lg b{color:var(--ink)}
+.vt-comp{background:linear-gradient(180deg,#17443B,#0F2E28);border-color:#1F5248}.vt-cf{display:flex;gap:8px;align-items:center}.vt-cfig{flex:1;height:300px;min-width:0}.vt-cfig svg{width:100%;height:100%}
+.vt-cl{width:150px;display:flex;flex-direction:column;gap:16px}.vt-cl div{display:flex;flex-direction:column}.vt-cl span{font-size:12px;color:#A6BFB6;display:flex;align-items:center;gap:6px;white-space:nowrap}.vt-cl i{width:9px;height:9px;border-radius:50%}.vt-cl b{font-size:24px;color:#fff;font-variant-numeric:tabular-nums}
+.vt-lgo{margin-left:auto;border:1px solid var(--line);background:var(--card2);color:var(--ink);border-radius:999px;padding:4px 8px 4px 11px;font:inherit;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:2px}`;document.head.appendChild(st)})();
+function anaTarti(){try{anaFigure()}catch(e){}const o=$('#ana-tarti');if(o)o.remove();const t=$('#v-ana [data-go=tarti]');if(!t)return;const s=t.querySelector('small');if(s)s.textContent=vtHomeSum();const a=t.querySelector('.an-art');if(a&&!a.innerHTML)a.innerHTML=ART.tarti}
 {const _r=renderAna;renderAna=function(){_r.apply(this,arguments);try{anaTarti()}catch(e){}}}
 {const _r=render;render=function(){if(TAB==='tarti'){$('#dlabel').textContent=dLabel(CUR);renderTarti();return}_r.apply(this,arguments)}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&VTS.on)vtStop('Uygulamadan çıkınca tartı durdu. Tekrar “Tartıl”a dokun.')});
@@ -9197,6 +9259,7 @@ CHANGELOG.unshift(['5.24','25.12.2026','Vücut Analizi geldi: Bluetooth vücut a
 CHANGELOG.unshift(['5.25','25.12.2026','Ana Sayfa’da Tuvalet kutucuğu kaldırıldı, yerine Tartı kutucuğu geldi: son kilonu ve yağ oranını gösterir, dokununca tartı ekranı açılır.']);
 CHANGELOG.unshift(['5.26','25.12.2026','Düzeltme: tartıyla ölçüm yapıldıktan sonra Ana Sayfa boş açılıyordu, düzeltildi. Kayıtların korundu.']);
 CHANGELOG.unshift(['5.27','25.12.2026','Ana Sayfa sadeleşti: Kilo Kategorisi kartı ve Oruç kutucuğu kaldırıldı (kilo ve kategori Tartı ekranında, Oruç alt menüde). Son vücut analizin plana işlenmediyse açılışta işlenir: kalori, protein, karbonhidrat ve yağ hedefin tartının verisinden hesaplanır.']);
+CHANGELOG.unshift(['5.28','25.12.2026','Bugünkü Özet’te artık son vücut analizine göre şekillenen “Neyden oluşuyorsun” figürü var (su, yağ, protein, kemik). Tartı ekranına da eklendi. Sonuçlar ve yapay zekâ yorumu paylaşılabiliyor: görsel ya da çok sayfalı PDF, yorumu metin olarak kopyalama.']);
 const UPD={st:'',cls:'',ready:null,busy:false};
 const updNat=()=>window.VitalNative&&VitalNative.appVersion;
 const updVer=()=>{try{return updNat()?VitalNative.appVersion()||APP_VER:APP_VER}catch(e){return APP_VER}};
