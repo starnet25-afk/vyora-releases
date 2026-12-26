@@ -4783,7 +4783,7 @@ function anaRing(v,g){const R=64,C=2*Math.PI*R,p=g?Math.min(1,Math.max(0,v/g)):0
 function anaKc(P,k){const g=kcalGoal(k)||0,v=P.kcal||0,pc=g?v/g*100:0,h=Math.max(0,Math.min(100,pc)),over=g&&v>g;
   return `<button class="an-kc${over?' over':''}" data-go="ogun" aria-label="Kalori"><span class="kc-f" style="height:${h}%"></span><span class="kc-in"><span class="kc-ic">${ic('flame')}</span><b>${fN(v)}</b><span class="kc-l">Kalori</span><small>Hedef ${fN(g)}</small><small>${over?fN(v-g)+' fazla':fN(Math.max(0,g-v))+' kaldı'}</small></span><span class="kc-pc">%${Math.round(pc)}</span></button>`}
 /* v5.35: Alınan/Yakılan/Net kartı kalktı; Yakılan, Uyku'nun altında 7. kart (dokununca yakılan ayrıntısı). Çubuk 500 kcal'e göre */
-function anaYk(k){const B=dayBurn(k),P=dayParts(k);return anaNc('yakilan','flame','var(--hrt)','Yakılan',B.has?fN(B.tot)+'<small> kcal</small>':'—',B.has?B.tot/500*100:null,`<em>net ${fN(P.kcal-(B.has?B.tot:0))}</em>`).replace('data-go="yakilan"','data-en="out"')}
+function anaYk(k){const B=dayBurn(k);return anaNc('yakilan','flame','var(--hrt)','Yakılan',B.has?fN(B.tot)+'<small> kcal</small>':'—',B.has?B.tot/500*100:null,'<em></em>').replace('data-go="yakilan"','data-en="out"')}
 function anaNc(go,icn,col,lab,val,pct,em){const p=pct==null?0:Math.max(0,Math.min(100,pct));
   return `<button class="an-nc" data-go="${go}" style="--nc:${col}"><span class="nc-ic">${ic(icn)}</span><span class="nc-m"><span class="nc-t"><span>${lab}</span><b>${val}</b>${em!=null?em:`<em>${pct==null?'—':'%'+Math.round(pct)}</em>`}</span><span class="nc-b"><i style="width:${p}%"></i></span></span></button>`}
 function anaBar(go,icn,col,lab,val,goal,pct,extra,nb){const p=pct==null?0:Math.min(100,pct);
@@ -9358,7 +9358,7 @@ CHANGELOG.unshift(['5.31','26.12.2026','Ana Sayfa: Su çubuğu kalori halkasın�
 CHANGELOG.unshift(['5.32','26.12.2026','Tartı ayarlarına "Yeni tartı ekle" geldi: birden çok tartı tanıtabilirsin, hangisine çıkarsan ölçüm aynı yere kaydedilir. Her tartıyı ayrı ayrı unutabilirsin.']);
 CHANGELOG.unshift(['5.33','26.12.2026','Ana Sayfa üst bölümü yenilendi: solda yedikçe alttan dolan kalori çubuğu, sağda eşit boyda ve kendi renginde parlayan Protein, Karb., Yağ, Su, Hareket ve Uyku kartları. Tuvalet çubuğu buradan kalktı.']);
 CHANGELOG.unshift(['5.34','26.12.2026','Ana Sayfa üstündeki kalori çubuğu ve altı kart yaklaşık %40 küçültüldü.']);
-CHANGELOG.unshift(['5.35','26.12.2026','Ana Sayfa: Alınan/Yakılan/Net kartı kaldırıldı. Yakılan kalori ve net kalori artık Uyku kartının hemen altında aynı boyda bir kart; dokununca neyin ne kadar yaktığı açılır.']);
+CHANGELOG.unshift(['5.35','26.12.2026','Ana Sayfa: Alınan/Yakılan/Net kartı kaldırıldı. Yakılan kalori artık Uyku kartının hemen altında aynı boyda bir kart; dokununca neyin ne kadar yaktığı açılır.']);
 const UPD={st:'',cls:'',ready:null,busy:false};
 const updNat=()=>window.VitalNative&&VitalNative.appVersion;
 const updVer=()=>{try{return updNat()?VitalNative.appVersion()||APP_VER:APP_VER}catch(e){return APP_VER}};
