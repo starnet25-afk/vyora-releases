@@ -434,6 +434,16 @@ nav.tabs button.on:not(.plus)::after{display:none}
 .an-nc .nc-t b{font-size:12.5px;white-space:nowrap}.an-nc .nc-t b small{color:var(--mut);font-weight:500;font-size:10.5px}.an-nc .nc-t em{font-style:normal;font-size:11px;font-weight:700;color:var(--nc);margin-left:3px;white-space:nowrap}
 .an-nc .nc-b{display:block;height:7px;border-radius:7px;border:1px solid color-mix(in srgb,var(--nc) 65%,transparent);margin-top:6px;overflow:hidden}.an-nc .nc-b i{display:block;height:100%;background:var(--nc);box-shadow:0 0 6px var(--nc)}
 @media (max-width:359px){.an-hero2{grid-template-columns:100px minmax(0,1fr)}.an-nc .nc-ic{width:30px;height:30px}.an-nc .nc-t em{display:none}}
+/* v5.34: kullanıcı isteğiyle %40 küçük */
+.an-hero2{grid-template-columns:92px minmax(0,1fr);grid-auto-rows:32px;gap:5px}
+.an-kc{border-radius:14px;padding:10px 3px 0}.an-kc .kc-ic{width:30px;height:30px;border-width:1.5px}.an-kc .kc-ic svg.i{width:17px;height:17px}
+.an-kc b{font-size:23px;margin:8px 0 2px}.an-kc .kc-l{font-size:12px}.an-kc small{font-size:10px;margin-top:3px}.an-kc .kc-pc{font-size:15px;margin-bottom:7px}
+.an-kc .kc-f:before{top:-5px;height:10px}
+.an-nc{border-radius:10px;gap:6px;padding:0 7px;border-width:1.2px;box-shadow:0 0 7px color-mix(in srgb,var(--nc) 38%,transparent),inset 0 0 7px color-mix(in srgb,var(--nc) 10%,transparent)}
+.an-nc .nc-ic{width:22px;height:22px;border-width:1.2px}.an-nc .nc-ic svg.i{width:13px;height:13px}
+.an-nc .nc-t{font-size:11.5px;line-height:1.1}.an-nc .nc-t b{font-size:11px}.an-nc .nc-t b small{font-size:9.5px}.an-nc .nc-t em{font-size:10px}
+.an-nc .nc-b{height:4px;margin-top:3px;border-width:.8px}
+@media (max-width:359px){.an-hero2{grid-template-columns:84px minmax(0,1fr)}.an-nc .nc-ic{width:20px;height:20px}}
 .an-hero{display:grid;grid-template-columns:146px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:12px}
 .an-ring{position:relative;width:146px;height:146px;border:0;background:none;padding:0;color:var(--ink);font:inherit}.an-ring svg.r{width:100%;height:100%;transform:rotate(-90deg)}
 .an-ring .pc{filter:drop-shadow(0 0 6px rgba(185,243,107,.55))}[data-theme=light] .an-ring .pc{filter:none}
@@ -1089,7 +1099,7 @@ body.t-kardiyo .fab svg.i{display:none}body.t-kardiyo .fab::after{content:"";wid
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
-const APP_VER='5.33';
+const APP_VER='5.34';
 const CHANGELOG=[
  ['4.3','03.12.2026','Kardiyo artık alt menüde Analiz’in yanında ayrı bir sekme (menü 6 sekme; “Günlük Kayıtlar” → “Kayıtlar”). Sekmede: Bugün (aktif dakika halkası, kalori, adım-mesafe, ortalama nabız, uyarlanan öneri ve Başla), hızlı başlat (yürüyüş, tempolu, koşu, bisiklet, diğer), Bu hafta (günlük sütunlar, haftalık hedef, haftalık seri), Programım (seans takvimi), Geçmiş (türe göre süzme, nabız bölgesi şeridi, tüm geçmiş), İstatistik (4 hafta / 3 ay / 1 yıl; türlere göre dağılım, nabız bölgeleri), Kondisyon (dinlenme nabzı grafiği, aynı tempoda nabız, toparlanma), Rekorlar ve rozetler, Ayarlar (haftalık hedefi kendin seçebilirsin). Antrenman detayında nabız ve tempo grafiği ile önceki benzer antrenmanla karşılaştırma. Üst üste 4 gün antrenmanda ya da iki yoğun günden sonra dinlenme önerisi. Antrenman sürerken menüdeki Kardiyo simgesinde yeşil nokta.'],
  ['4.2','03.12.2026','Büyük güncelleme. Hatalar: yemek detayında gram artık rahatça düzeltiliyor (kutu boşalabilir, sayfa başa kaymaz; −10/+10/½/2× düğmeleri); şekerleme toplam uykuya ekleniyor (gece + şekerleme ayrı gösterilir); barkodsuz okunan içecek etiketleri (Beypazarı gibi) artık kaydediliyor, “324,873 mg/l”, “3.129,818”, “20 cl” gibi yazımlar doğru okunuyor, İçecek ekranında Barkod okut / Etiketten oku düğmeleri, özel içeceğe mineral alanları, hazır Beypazarı Maden Suyu. Yeni: Ana Sayfa’da Yaşam Koçun kartı (sabah brifingi, akşam özeti, hazır sorular) ve Alınan · Yakılan · Net satırı; protein, karbonhidrat, yağ ve kaloriye dokununca nereden geldiği; adımdan mesafe ve aktif kalori; Kardiyo bölümü (canlı antrenman, adım temposundan yoğunluk, sesli ve titreşimli yönlendirme, 3 hazır program, uyku ve yüke göre uyarlanan günlük öneri, elle ekleme, haftalık 150 dk, kişisel rekorlar, çift sayım koruması, güvenlik soruları); akıllı saatten canlı nabız (Huawei Watch GT 3 nabız yayını): nabız bölgeleri, bölge uyarısı, dinlenme nabzı ölçümü, nabza göre kalori; Analiz’de enerji dengesi grafiği; 12 yeni rozet ve ilerleme çubukları; her gün otomatik yedek (Belgeler/VYORA/Yedek), geri yükleme ve paylaşma; yapay zekâ koçu tuvalet hariç tüm verileri görür (Profil’den seçilebilir), sohbette anlattığını onayınla kaydeder, kardiyo planı ve antrenman yorumu yapar.'],
@@ -9345,6 +9355,7 @@ CHANGELOG.unshift(['5.31','26.12.2026','Kayıtlar\'da "Öğününü tara" kartı
 CHANGELOG.unshift(['5.31','26.12.2026','Ana Sayfa: Su çubuğu kalori halkasının altına, protein/karbonhidrat/yağ kutusu sağ sütunun en üstüne geçti. Gün sonu değerlendirmesi her açılışta kapalı gelir.  Güncelleme menüsü Ana Sayfa\'nın en altına taşındı (yeni sürüm gelince açılışta yine uyarı çıkar).']);
 CHANGELOG.unshift(['5.32','26.12.2026','Tartı ayarlarına "Yeni tartı ekle" geldi: birden çok tartı tanıtabilirsin, hangisine çıkarsan ölçüm aynı yere kaydedilir. Her tartıyı ayrı ayrı unutabilirsin.']);
 CHANGELOG.unshift(['5.33','26.12.2026','Ana Sayfa üst bölümü yenilendi: solda yedikçe alttan dolan kalori çubuğu, sağda eşit boyda ve kendi renginde parlayan Protein, Karb., Yağ, Su, Hareket ve Uyku kartları. Tuvalet çubuğu buradan kalktı.']);
+CHANGELOG.unshift(['5.34','26.12.2026','Ana Sayfa üstündeki kalori çubuğu ve altı kart yaklaşık %40 küçültüldü.']);
 const UPD={st:'',cls:'',ready:null,busy:false};
 const updNat=()=>window.VitalNative&&VitalNative.appVersion;
 const updVer=()=>{try{return updNat()?VitalNative.appVersion()||APP_VER:APP_VER}catch(e){return APP_VER}};
