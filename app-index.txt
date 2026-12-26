@@ -419,6 +419,26 @@ nav.tabs button.on:not(.plus)::after{display:none}
 .an-dc b{display:block;font-size:15px}.an-dc small{display:block;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .an-score{display:flex;align-items:center;gap:8px;border-radius:18px;border:1.5px solid var(--pri);background:linear-gradient(135deg,color-mix(in srgb,var(--pri) 10%,var(--card)),var(--card));color:var(--ink);font:inherit;text-align:left;padding:6px 10px;box-shadow:var(--glow)}
 .an-score svg.i{width:28px;height:28px;color:#FFC83D;flex:none}.an-score small{display:block;font-size:11.5px;color:var(--mut);white-space:nowrap}.an-score b{font-size:22px;font-weight:800;color:var(--pri);line-height:1.05}.an-score span{font-size:12px;color:var(--mut)}
+.an-gc{display:grid;grid-template-columns:142px minmax(0,1fr);gap:8px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:10px;margin-bottom:10px}
+.an-gg{position:relative;width:142px;height:134px;border:0;background:none;padding:0;color:var(--ink);font:inherit}.an-gg svg{position:absolute;inset:0;width:100%;height:100%}
+.an-gg .tk line{stroke:var(--mut);stroke-opacity:.45;stroke-width:1.2}.an-gg .bg{stroke:var(--card2);stroke-width:11;fill:none;stroke-linecap:round}.an-gg .fg{stroke-width:11;fill:none;stroke-linecap:round;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--pri) 55%,transparent))}
+.an-gg .gt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding-top:4px}.an-gg .gt svg.i{position:static;width:20px;height:20px;color:#FF9F2E}.an-gg .gt b{font-size:32px;line-height:1;margin-top:2px}.an-gg .gt>span{font-weight:700;font-size:13.5px}.an-gg .gt small{font-size:10.5px;color:var(--mut);margin-top:2px}
+.an-gr{min-width:0}.an-kl{display:flex;justify-content:space-between;align-items:center;gap:6px;border:1px solid var(--line);background:var(--card2);border-radius:14px;padding:8px 10px}.an-kl small{display:block;font-size:10.5px;color:var(--mut)}.an-kl b{font-size:17px;white-space:nowrap}.an-kl b span{font-size:12px;font-weight:600}
+.an-kl .ilr{text-align:center}.an-kl .ilr span{display:inline-block;border:1.5px solid var(--pri);color:var(--pri);border-radius:20px;padding:1px 8px;font-weight:800;font-size:13px;margin-top:2px}.an-gc.over .an-kl .ilr span{border-color:var(--hrt);color:var(--hrt)}
+.an-tubes{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:9px}.mt-tb{border:0;background:none;padding:0;color:var(--ink);font:inherit;display:flex;flex-direction:column;align-items:center;font-size:10px}
+.mt-tb .tb{position:relative;display:block;width:14px;height:38px;border-radius:7px;background:var(--card2);border:1px solid var(--line);overflow:hidden;margin-bottom:3px}.mt-tb .tb i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,#2EC8A0,var(--pri));box-shadow:0 0 6px var(--pri)}
+.mt-tb svg.i{width:13px;height:13px;color:var(--mut)}.mt-tb b{font-size:11px;margin-top:1px}.mt-tb small{color:var(--mut);font-size:9px}
+.an-g6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:10px}
+.an-n6{--nc:var(--p);position:relative;display:flex;flex-direction:column;align-items:stretch;text-align:left;border:1.5px solid var(--nc);border-radius:14px;padding:8px 8px 6px;background:linear-gradient(160deg,color-mix(in srgb,var(--nc) 16%,var(--card)),var(--card) 75%);box-shadow:0 0 9px color-mix(in srgb,var(--nc) 40%,transparent),inset 0 0 8px color-mix(in srgb,var(--nc) 10%,transparent);color:var(--ink);font:inherit;min-width:0}
+.an-n6 .n6-h{display:flex;align-items:center;gap:6px;min-width:0}.an-n6 .n6-ic{width:26px;height:26px;flex:none;border-radius:50%;border:1.5px solid var(--nc);display:grid;place-items:center;color:var(--nc)}.an-n6 .n6-ic svg.i{width:15px;height:15px;stroke-width:2}
+.an-n6 .n6-h b{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.an-n6 .n6-v{font-size:12.5px;font-weight:700;margin:6px 0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.an-n6 .n6-v small{color:var(--mut);font-size:10px;font-weight:500}
+.an-n6 .n6-b{display:block;height:5px;border-radius:5px;border:1px solid color-mix(in srgb,var(--nc) 60%,transparent);overflow:hidden}.an-n6 .n6-b i{display:block;height:100%;background:var(--nc);box-shadow:0 0 5px var(--nc)}
+.an-n6 em{font-style:normal;text-align:right;font-size:10.5px;font-weight:800;color:var(--nc);margin-top:3px}
+.an-tiles.an-t4{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.an-tiles.an-t4 .an-art{height:52%;width:62%;top:4px;right:-2px}.an-tiles.an-t4 .an-t .ti{position:relative;z-index:2}.an-tiles.an-t4 .an-t{min-height:84px;padding:8px;border-radius:15px}.an-t4 .an-t b{font-size:12.5px}.an-t4 .an-t small{font-size:10.5px}
+.an-wk .wk-h{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px}.an-wk .wk-h b{font-size:13.5px}.an-wk .lnk{text-decoration:none;border:0;background:none;color:var(--mut);font:inherit;font-size:11px;display:flex;align-items:center;gap:2px;padding:0}
+.an-wk svg text{font-size:8px;fill:var(--mut)}.an-wk svg text.on{fill:var(--ink);font-weight:700}.an-wk .gl{stroke:var(--mut);stroke-dasharray:3 3;stroke-opacity:.6}.an-wk .ln{stroke:var(--wc);stroke-width:2.2;fill:none;stroke-linejoin:round}.an-wk .dt{fill:var(--wc)}
+.an-wk .wk-lg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.an-wk .wk-lg button{border:1px solid var(--line);background:var(--card2);color:var(--mut);border-radius:20px;padding:3px 9px;font:inherit;font-size:11px;display:flex;align-items:center;gap:5px}.an-wk .wk-lg button i{width:8px;height:8px;border-radius:50%;background:var(--lc)}.an-wk .wk-lg button.on{color:var(--ink);border-color:var(--lc)}
+@media (max-width:359px){.an-gc{grid-template-columns:124px minmax(0,1fr)}.an-gg{width:124px;height:118px}.an-gg .gt b{font-size:27px}.an-n6 .n6-ic{width:22px;height:22px}}
 .an-hero2{display:grid;grid-template-columns:112px minmax(0,1fr);grid-auto-rows:54px;gap:8px;margin-bottom:12px}
 .an-kc{grid-row:span 7;position:relative;overflow:hidden;border:1.5px solid var(--pri);border-radius:18px;background:var(--card);box-shadow:0 0 14px color-mix(in srgb,var(--pri) 35%,transparent),inset 0 0 12px color-mix(in srgb,var(--pri) 12%,transparent);display:flex;flex-direction:column;align-items:center;padding:16px 4px 0;color:var(--ink);font:inherit;text-align:center}
 .an-kc .kc-f{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(0deg,color-mix(in srgb,var(--stp) 78%,transparent),color-mix(in srgb,var(--pri) 24%,transparent));transition:height .6s ease}
@@ -1099,7 +1119,7 @@ body.t-kardiyo .fab svg.i{display:none}body.t-kardiyo .fab::after{content:"";wid
 <div class="toast" id="toast"></div>
 <script>
 "use strict";
-const APP_VER='5.35';
+const APP_VER='5.36';
 const CHANGELOG=[
  ['4.3','03.12.2026','Kardiyo artık alt menüde Analiz’in yanında ayrı bir sekme (menü 6 sekme; “Günlük Kayıtlar” → “Kayıtlar”). Sekmede: Bugün (aktif dakika halkası, kalori, adım-mesafe, ortalama nabız, uyarlanan öneri ve Başla), hızlı başlat (yürüyüş, tempolu, koşu, bisiklet, diğer), Bu hafta (günlük sütunlar, haftalık hedef, haftalık seri), Programım (seans takvimi), Geçmiş (türe göre süzme, nabız bölgesi şeridi, tüm geçmiş), İstatistik (4 hafta / 3 ay / 1 yıl; türlere göre dağılım, nabız bölgeleri), Kondisyon (dinlenme nabzı grafiği, aynı tempoda nabız, toparlanma), Rekorlar ve rozetler, Ayarlar (haftalık hedefi kendin seçebilirsin). Antrenman detayında nabız ve tempo grafiği ile önceki benzer antrenmanla karşılaştırma. Üst üste 4 gün antrenmanda ya da iki yoğun günden sonra dinlenme önerisi. Antrenman sürerken menüdeki Kardiyo simgesinde yeşil nokta.'],
  ['4.2','03.12.2026','Büyük güncelleme. Hatalar: yemek detayında gram artık rahatça düzeltiliyor (kutu boşalabilir, sayfa başa kaymaz; −10/+10/½/2× düğmeleri); şekerleme toplam uykuya ekleniyor (gece + şekerleme ayrı gösterilir); barkodsuz okunan içecek etiketleri (Beypazarı gibi) artık kaydediliyor, “324,873 mg/l”, “3.129,818”, “20 cl” gibi yazımlar doğru okunuyor, İçecek ekranında Barkod okut / Etiketten oku düğmeleri, özel içeceğe mineral alanları, hazır Beypazarı Maden Suyu. Yeni: Ana Sayfa’da Yaşam Koçun kartı (sabah brifingi, akşam özeti, hazır sorular) ve Alınan · Yakılan · Net satırı; protein, karbonhidrat, yağ ve kaloriye dokununca nereden geldiği; adımdan mesafe ve aktif kalori; Kardiyo bölümü (canlı antrenman, adım temposundan yoğunluk, sesli ve titreşimli yönlendirme, 3 hazır program, uyku ve yüke göre uyarlanan günlük öneri, elle ekleme, haftalık 150 dk, kişisel rekorlar, çift sayım koruması, güvenlik soruları); akıllı saatten canlı nabız (Huawei Watch GT 3 nabız yayını): nabız bölgeleri, bölge uyarısı, dinlenme nabzı ölçümü, nabza göre kalori; Analiz’de enerji dengesi grafiği; 12 yeni rozet ve ilerleme çubukları; her gün otomatik yedek (Belgeler/VYORA/Yedek), geri yükleme ve paylaşma; yapay zekâ koçu tuvalet hariç tüm verileri görür (Profil’den seçilebilir), sohbette anlattığını onayınla kaydeder, kardiyo planı ve antrenman yorumu yapar.'],
@@ -4783,6 +4803,36 @@ function anaRing(v,g){const R=64,C=2*Math.PI*R,p=g?Math.min(1,Math.max(0,v/g)):0
 function anaKc(P,k){const g=kcalGoal(k)||0,v=P.kcal||0,pc=g?v/g*100:0,h=Math.max(0,Math.min(100,pc)),over=g&&v>g;
   return `<button class="an-kc${over?' over':''}" data-go="ogun" aria-label="Kalori"><span class="kc-f" style="height:${h}%"></span><span class="kc-in"><span class="kc-ic">${ic('flame')}</span><b>${fN(v)}</b><span class="kc-l">Kalori</span><small>Hedef ${fN(g)}</small><small>${over?fN(v-g)+' fazla':fN(Math.max(0,g-v))+' kaldı'}</small></span><span class="kc-pc">%${Math.round(pc)}</span></button>`}
 /* v5.35: Alınan/Yakılan/Net kartı kalktı; Yakılan, Uyku'nun altında 7. kart (dokununca yakılan ayrıntısı). Çubuk 500 kcal'e göre */
+/* v5.36: Ana Sayfa yeni düzen (kullanıcının onayladığı taslak): kalori göstergesi + kalan + öğün tüpleri, 3x2 kart, 4 kısayol, son 7 gün grafiği */
+const MEAL_SH={kahvalti:.25,ogle:.35,aksam:.3,ara:.1},MEAL_IC={kahvalti:'sun',ogle:'bowl',aksam:'moon',ara:'apple'},MEAL_KS={kahvalti:'Kahvaltı',ogle:'Öğle',aksam:'Akşam',ara:'Ara'};
+function anaGauge(P,k){const g=kcalGoal(k)||0,v=P.kcal||0,pc=g?v/g:0,over=g&&v>g;
+  const R=60,cx=75,cy=74,a0=135,sw=270,pt=a=>{const r=a*Math.PI/180;return [cx+R*Math.cos(r),cy+R*Math.sin(r)]};
+  const arc=(x,y)=>{const [x0,y0]=pt(x),[x1,y1]=pt(y);return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${R} ${R} 0 ${y-x>180?1:0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`};
+  const f=Math.max(0.001,Math.min(1,pc));
+  const tk=[...Array(28)].map((_,i)=>{const a=(a0+i*sw/27)*Math.PI/180;return `<line x1="${(cx+69*Math.cos(a)).toFixed(1)}" y1="${(cy+69*Math.sin(a)).toFixed(1)}" x2="${(cx+72*Math.cos(a)).toFixed(1)}" y2="${(cy+72*Math.sin(a)).toFixed(1)}"/>`}).join('');
+  const d=P.d||peekDay(k);const fe=foodEntries(d);
+  const tubes=Object.keys(MEAL_SH).map(m=>{const kc=sumEntries(fe.filter(e=>e.meal===m)).tot.kcal||0,mg=g*MEAL_SH[m];
+    return `<button class="mt-tb" data-go="ogun" aria-label="${MEAL_KS[m]}"><span class="tb"><i style="height:${mg?Math.min(100,kc/mg*100):0}%"></i></span>${ic(MEAL_IC[m],'s')}<b>${kc?fN(kc):'—'}</b><small>${MEAL_KS[m]}</small></button>`}).join('');
+  return `<div class="an-gc${over?' over':''}"><button class="an-gg" data-go="ogun" aria-label="Kalori"><svg viewBox="0 0 150 140"><defs><linearGradient id="anGg" x1="0" x2="1"><stop offset="0" stop-color="#2EC8A0"/><stop offset="1" stop-color="${over?'var(--hrt)':'var(--pri)'}"/></linearGradient></defs><g class="tk">${tk}</g><path d="${arc(a0,a0+sw)}" class="bg"/><path d="${arc(a0,a0+sw*f)}" class="fg" stroke="url(#anGg)"/></svg>
+    <span class="gt">${ic('flame')}<b>${fN(v)}</b><span>Kalori</span><small>Hedef ${fN(g)}</small></span></button>
+   <div class="an-gr"><div class="an-kl"><div><small>${over?'Fazla':'Kalan'}</small><b>${fN(Math.abs(g-v))} <span>kcal</span></b></div><div class="ilr"><small>İlerleme</small><span>%${Math.round(pc*100)}</span></div></div>
+    <div class="an-tubes">${tubes}</div></div></div>`}
+function anaNc6(go,icn,col,lab,val,pct,em){const p=pct==null?0:Math.max(0,Math.min(100,pct));
+  return `<button class="an-n6" data-go="${go}" style="--nc:${col}"><span class="n6-h"><span class="n6-ic">${ic(icn)}</span><b>${lab}</b></span><span class="n6-v">${val}</span><span class="n6-b"><i style="width:${p}%"></i></span><em>${em!=null?em:pct==null?'—':'%'+Math.round(pct)}</em></button>`}
+let AN_WK='kcal';
+function anaWeek(k){const wk=[];for(let i=6;i>=0;i--)wk.push(addDays(k,-i));
+  const M={kcal:['Kalori','var(--pri)',x=>dayParts(x).kcal||null,()=>kcalGoal(k)],su:['Su','var(--wat)',x=>dayParts(x).water||null,()=>waterGoal()],adim:['Hareket','var(--stp)',x=>dayParts(x).steps,()=>stepGoal()],uyku:['Uyku','var(--slp)',x=>{const v=dayParts(x).slp;return v!=null?v/3600:null},()=>sleepGoal()]};
+  const [lab,col,get,gf]=M[AN_WK]||M.kcal,vals=wk.map(x=>{try{return get(x)}catch(e){return null}}),goal=gf()||0;
+  const mx=Math.max(goal*1.25,...vals.filter(v=>v!=null))||1,W=310,H=70,X=i=>12+i*(W-24)/6,Y=v=>H-6-v/mx*(H-14);
+  const pts=vals.map((v,i)=>v!=null?[X(i),Y(v)]:null).filter(Boolean);
+  const line=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join(' ');
+  const area=pts.length>1?`<path d="${line} L${pts[pts.length-1][0].toFixed(1)} ${H} L${pts[0][0].toFixed(1)} ${H}Z" fill="${col}" fill-opacity=".14"/>`:'';
+  const gy=Y(goal);
+  return `<div class="an-card an-wk"><div class="wk-h"><b>${ic('chart','s')} Son 7 gün · ${lab.toLowerCase()}</b><button class="lnk" data-go="saglik">Ayrıntılı analiz ${ic('chevR','s')}</button></div>
+   <svg viewBox="0 0 ${W} ${H+14}" width="100%" style="--wc:${col}">${goal?`<line x1="0" x2="${W}" y1="${gy.toFixed(1)}" y2="${gy.toFixed(1)}" class="gl"/><text x="${W-2}" y="${(gy-3).toFixed(1)}" text-anchor="end">hedef</text>`:''}${area}${pts.length>1?`<path d="${line}" class="ln"/>`:''}
+   ${wk.map((x,i)=>`${vals[i]!=null?`<circle cx="${X(i).toFixed(1)}" cy="${Y(vals[i]).toFixed(1)}" r="${x===k?4.2:3.2}" class="dt"/>`:''}<text x="${X(i).toFixed(1)}" y="${H+11}" text-anchor="middle" class="${x===k?'on':''}">${['Pzr','Pzt','Sal','Çar','Per','Cum','Cmt'][pk(x).getDay()]}</text>`).join('')}</svg>
+   ${pts.length?'':`<div class="xs mut" style="text-align:center;margin-top:-30px;margin-bottom:18px">Bu hafta ${lab.toLowerCase()} kaydı yok</div>`}
+   <div class="wk-lg">${Object.entries(M).map(([key,[l,c]])=>`<button data-wkm="${key}" class="${key===AN_WK?'on':''}" style="--lc:${c}"><i></i>${l}</button>`).join('')}</div></div>`}
 function anaYk(k){const B=dayBurn(k);return anaNc('yakilan','flame','var(--hrt)','Yakılan',B.has?fN(B.tot)+'<small> kcal</small>':'—',B.has?B.tot/500*100:null,'<em></em>').replace('data-go="yakilan"','data-en="out"')}
 function anaNc(go,icn,col,lab,val,pct,em){const p=pct==null?0:Math.max(0,Math.min(100,pct));
   return `<button class="an-nc" data-go="${go}" style="--nc:${col}"><span class="nc-ic">${ic(icn)}</span><span class="nc-m"><span class="nc-t"><span>${lab}</span><b>${val}</b>${em!=null?em:`<em>${pct==null?'—':'%'+Math.round(pct)}</em>`}</span><span class="nc-b"><i style="width:${p}%"></i></span></span></button>`}
@@ -4796,16 +4846,16 @@ function renderAna(){const el=$('#v-ana');if(!el)return;if(!S.targets){el.innerH
   let h=`<div class="an-top"><div class="an-date"><button class="nb" id="anPrev" aria-label="Önceki gün">${ic('chevL')}</button><button class="an-dc" id="anCal" aria-label="Takvim">${ic('calendar')}<span><b>${dl}</b><small>${d.getDate()} ${AY[d.getMonth()]} ${d.getFullYear()}, <span class="dlg">${GUN[d.getDay()]}</span><span class="dsh">${GUNK[d.getDay()]}</span></small></span></button><button class="nb" id="anNext" aria-label="Sonraki gün" ${k>=today()?'disabled':''}>${ic('chevR')}</button></div>
    <button class="an-score" id="anScore">${ic('trophy')}<span><small>Günlük Puan</small><span style="white-space:nowrap"><b>${sc?fN(sc.v*1000):'—'}</b> <span>/ 1.000</span></span></span></button></div>
    ${LW?`<button class="lw-band" id="anLive">${ic('run','s')}<span class="grow"><b>Antrenman sürüyor</b><small>${esc(CT[LW.type].ad)}${LW.pauseAt?' · duraklatıldı':''}</small></span><b class="num" data-lwlive>${mmss(lwEl())}</b>${ic('chevR','s')}</button>`:''}
-   <div class="an-hero2">${anaKc(P,k)}
-    ${anaNc('ogun','arm','var(--p)','Protein',`${fN(P.tot.p)}<small>/${fN(T.p)} g</small>`,T.p?P.tot.p/T.p*100:null)}
-    ${anaNc('ogun','wheat','var(--c)','Karb.',`${fN(P.tot.c)}<small>/${fN(T.c)} g</small>`,T.c?P.tot.c/T.c*100:null)}
-    ${anaNc('ogun','oil','var(--f)','Yağ',`${fN(P.tot.f)}<small>/${fN(T.f)} g</small>`,T.f?P.tot.f/T.f*100:null)}
-    ${anaNc('su','drop','var(--wat)','Su',fL(P.water),P.water/wg*100)}
-    ${anaNc('hareket','run','var(--stp)','Hareket',P.steps!=null?fN(P.steps):'—',P.steps!=null?P.steps/sg*100:null)}
-    ${S.sleep&&S.sleep.act&&k===today()?anaNc('uyku','bed','var(--slp)','Uyku','uyuyor',0,`<em data-sllive>${fmtDur((Date.now()-S.sleep.act.s)/1000)}</em>`):anaNc('uyku','bed','var(--slp)','Uyku',fS(P.slp),P.slp!=null?P.slp/3600/slg*100:null)}
-    ${anaYk(k)}</div>
-   <div class="an-tiles">${anaTile('ogun','utensils','var(--pri)','Öğünler',fN(P.kcal)+' kcal',ART.ogun)}${anaTile('mikro','micro','#FFC83D','Mikro Besinler',mikroSum(k),ART.mikro)}${anaTile('su','drop','var(--wat)','Su & İçecek',fL(DR.total)+(DR.n?' · '+DR.n+' içecek':''),ART.su)}
-    ${anaTile('uyku','bed','var(--slp)','Uyku',fS(P.slp),ART.uyku)}${anaTile('hareket','run','var(--stp)','Hareket',(P.steps!=null?fN(P.steps)+' adım':'adım yok')+(dayBurn(k).n?' · '+r0(dayBurn(k).min)+' dk kardiyo':''),ART.hareket)}${anaTile('tarti','scale','var(--pri)','Tartı',typeof vtHomeSum==='function'?vtHomeSum():'Tartıl',ART.tarti||'')}</div>`;
+   ${anaGauge(P,k)}
+   <div class="an-g6">
+    ${anaNc6('ogun','arm','var(--p)','Protein',`${fN(P.tot.p)}<small>/${fN(T.p)} g</small>`,T.p?P.tot.p/T.p*100:null)}
+    ${anaNc6('ogun','wheat','var(--c)','Karb.',`${fN(P.tot.c)}<small>/${fN(T.c)} g</small>`,T.c?P.tot.c/T.c*100:null)}
+    ${anaNc6('ogun','oil','var(--f)','Yağ',`${fN(P.tot.f)}<small>/${fN(T.f)} g</small>`,T.f?P.tot.f/T.f*100:null)}
+    ${anaNc6('su','drop','var(--wat)','Su',`${fL(P.water)}<small>/${fL(wg)}</small>`,P.water/wg*100)}
+    ${anaNc6('hareket','run','var(--stp)','Hareket',P.steps!=null?`${fN(P.steps)}<small> adım</small>`:'—',P.steps!=null?P.steps/sg*100:null)}
+    ${S.sleep&&S.sleep.act&&k===today()?anaNc6('uyku','bed','var(--slp)','Uyku',`<span data-sllive>${fmtDur((Date.now()-S.sleep.act.s)/1000)}</span>`,null,'uyuyor'):anaNc6('uyku','bed','var(--slp)','Uyku',fS(P.slp),P.slp!=null?P.slp/3600/slg*100:null)}</div>
+   <div class="an-tiles an-t4">${anaTile('ogun','utensils','var(--pri)','Öğünler',fN(P.kcal)+' kcal',ART.ogun)}${anaTile('mikro','micro','#FFC83D','Mikro',mikroSum(k),ART.mikro)}${anaTile('yakilan','flame','var(--hrt)','Yakılan',(dayBurn(k).has?fN(dayBurn(k).tot):'0')+' kcal','')}${anaTile('tarti','scale','var(--pri)','Tartı',typeof vtHomeSum==='function'?vtHomeSum():'Tartıl',ART.tarti||'')}</div>
+   ${anaWeek(k)}`;
   const ck=dayChecks(k);
   h+=`<div class="an-card an-sum"><h3>${ic('list')}Bugünkü Özet</h3><ul>${ck.map(([s,t])=>`<li>${stIc(s)}<span>${esc(t)}</span></li>`).join('')}</ul><div class="an-body">${BODY}</div></div>`;
   const wk=[];for(let i=6;i>=0;i--)wk.push(addDays(k,-i));
@@ -4832,6 +4882,7 @@ function alertSheet(){const ck=dayChecks(today());const wa=ck.filter(x=>x[0]!=='
    ${wa.length?`<ul class="gl">${wa.map(([s,t])=>`<li>${stIc(s)}<span>${esc(t)}</span></li>`).join('')}</ul>`:'<div class="note">Bugün için uyarı yok. Hedeflerin yolunda.</div>'}
    <div class="xs mut" style="margin-top:10px">Uyarılar bugünkü kayıtlarından hesaplanır; telefon bildirimi gönderilmez.</div>`)}
 $('#v-ana').addEventListener('click',e=>{let b;
+  if((b=e.target.closest('[data-wkm]'))){AN_WK=b.dataset.wkm;return renderAna()}
   if((b=e.target.closest('[data-go]')))return anaGo(b.dataset.go);
   if((b=e.target.closest('[data-day]')))return openDay(b.dataset.day);
   if(e.target.closest('#anPrev')){CUR=addDays(CUR,-1);render();return}
@@ -5846,7 +5897,7 @@ function serChart(c){const s=c.ser,W=330,H=120,T=Math.max(1,s[s.length-1][0]);co
 /* bağlantılar */
 {const _r=render;render=function(){if(TAB==='kardiyo'){$('#dlabel').textContent=dLabel(CUR);renderKardiyoTab();if(typeof PG!=='undefined'&&PG.length)pgRender(true);return}return _r.apply(this,arguments)}}
 $('#fab').onclick=()=>TAB==='kardiyo'?(LW?openLive():freePick()):showTab('ekle');
-{const _ag=anaGo;anaGo=function(go){if(go==='hareket')return showTab('kardiyo');return _ag(go)}}
+{const _ag=anaGo;anaGo=function(go){if(go==='hareket')return showTab('kardiyo');if(go==='yakilan')return burnSheet(CUR);return _ag(go)}}
 if(LW){const nb=document.querySelector('nav.tabs [data-tab="kardiyo"]');if(nb)nb.classList.add('live')}
 
 
@@ -9359,6 +9410,7 @@ CHANGELOG.unshift(['5.32','26.12.2026','Tartı ayarlarına "Yeni tartı ekle" ge
 CHANGELOG.unshift(['5.33','26.12.2026','Ana Sayfa üst bölümü yenilendi: solda yedikçe alttan dolan kalori çubuğu, sağda eşit boyda ve kendi renginde parlayan Protein, Karb., Yağ, Su, Hareket ve Uyku kartları. Tuvalet çubuğu buradan kalktı.']);
 CHANGELOG.unshift(['5.34','26.12.2026','Ana Sayfa üstündeki kalori çubuğu ve altı kart yaklaşık %40 küçültüldü.']);
 CHANGELOG.unshift(['5.35','26.12.2026','Ana Sayfa: Alınan/Yakılan/Net kartı kaldırıldı. Yakılan kalori artık Uyku kartının hemen altında aynı boyda bir kart; dokununca neyin ne kadar yaktığı açılır.']);
+CHANGELOG.unshift(['5.36','26.12.2026','Ana Sayfa yeni düzen: büyük kalori göstergesi, yanında kalan kalori ve öğünlere göre dolan tüpler (Kahvaltı, Öğle, Akşam, Ara); 3x2 Protein, Karb., Yağ, Su, Hareket, Uyku kartları; Öğünler, Mikro, Yakılan, Tartı kısayolları; son 7 günün kalori/su/hareket/uyku grafiği.']);
 const UPD={st:'',cls:'',ready:null,busy:false};
 const updNat=()=>window.VitalNative&&VitalNative.appVersion;
 const updVer=()=>{try{return updNat()?VitalNative.appVersion()||APP_VER:APP_VER}catch(e){return APP_VER}};
